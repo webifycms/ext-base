@@ -1,5 +1,7 @@
 {
-    "id": "example-active",
-    "name": "Example Active Theme",
-    "version": "2.0.0"
+  "id": "example-active",
+  "name": "Example Active Theme",
+  "version": "2.0.0",
+  "layout": "layouts/active",
+  "serviceProvider": "Webify\\Base\\Test\\Unit\\Infrastructure\\Theme\\Example\\Active\\ExampleActiveServiceProvider"
 }

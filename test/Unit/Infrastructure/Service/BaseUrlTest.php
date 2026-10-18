@@ -15,6 +15,7 @@ namespace Webify\Base\Test\Unit\Infrastructure\Service;
 
 use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
+use Webify\Base\Infrastructure\Contract\UrlScheme;
 use Webify\Base\Infrastructure\Exception\BaseUrlConfigurationException;
 use Webify\Base\Infrastructure\Service\{BaseUrl, Config};
 
@@ -24,8 +25,10 @@ use Webify\Base\Infrastructure\Service\{BaseUrl, Config};
  * @internal
  */
 #[CoversClass(BaseUrl::class)]
+#[UsesClass(UrlScheme::class)]
 #[CoversMethod(BaseUrl::class, 'fromConfig')]
 #[CoversMethod(BaseUrl::class, 'toNative')]
+#[CoversMethod(BaseUrl::class, 'toOrigin')]
 #[CoversMethod(BaseUrl::class, 'hasScheme')]
 #[CoversMethod(BaseUrl::class, 'getScheme')]
 #[CoversMethod(BaseUrl::class, 'getHost')]
@@ -158,5 +161,158 @@ final class BaseUrlTest extends TestCase
 		$baseUrl = BaseUrl::fromConfig(new Config(['baseUrl' => 'https://example.com:8080/blog']));
 
 		self::assertSame('//example.com:8080/blog', $baseUrl->toNative(''));
+	}
+
+	/**
+	 * Test that the origin drops the path prefix but keeps the authority.
+	 *
+	 * This is the whole reason the method exists: a caller holding a path that
+	 * already contains the prefix — one taken from the incoming request, rather
+	 * than one generated from a route — must be able to prepend an authority
+	 * without the prefix arriving twice.
+	 */
+	#[Test]
+	public function testOriginDropsThePathPrefix(): void
+	{
+		$baseUrl = BaseUrl::fromConfig(new Config(['baseUrl' => 'https://example.com:8080/blog']));
+
+		self::assertSame('https://example.com:8080/blog', $baseUrl->toNative());
+		self::assertSame('https://example.com:8080', $baseUrl->toOrigin());
+	}
+
+	/**
+	 * Test that an origin with no configured prefix is identical to the native value.
+	 */
+	#[Test]
+	public function testOriginWithoutPrefixMatchesNative(): void
+	{
+		$baseUrl = BaseUrl::fromConfig(new Config(['baseUrl' => 'https://example.com']));
+
+		self::assertSame('https://example.com', $baseUrl->toOrigin());
+	}
+
+	/**
+	 * Test that an origin honours an overriding scheme, and yields a network path
+	 * for an empty one, exactly as the native value does.
+	 */
+	#[Test]
+	public function testOriginHonoursSchemeOverride(): void
+	{
+		$baseUrl = BaseUrl::fromConfig(new Config(['baseUrl' => 'https://example.com/blog']));
+
+		self::assertSame('http://example.com', $baseUrl->toOrigin('http'));
+		self::assertSame('//example.com', $baseUrl->toOrigin(''));
+	}
+
+	/**
+	 * Test that an origin cannot be rendered without a configured base URL.
+	 */
+	#[Test]
+	public function testOriginRequiresConfiguredBaseUrl(): void
+	{
+		$baseUrl = BaseUrl::fromConfig(new Config(['baseUrl' => '']));
+
+		$this->expectException(BaseUrlConfigurationException::class);
+
+		$baseUrl->toOrigin();
+	}
+
+	/**
+	 * Test that a scheme may be given as an enum rather than a string.
+	 */
+	#[Test]
+	public function testSchemeMayBeGivenAsAnEnum(): void
+	{
+		$baseUrl = BaseUrl::fromConfig(new Config(['baseUrl' => 'https://example.com/blog']));
+
+		self::assertSame('http://example.com/blog', $baseUrl->toNative(UrlScheme::Http));
+		self::assertSame('https://example.com', $baseUrl->toOrigin(UrlScheme::Https));
+	}
+
+	/**
+	 * Test that an enum scheme and its native string render identically.
+	 *
+	 * The string form is kept for callers outside this package, so the two spellings
+	 * must not be able to drift apart.
+	 */
+	#[Test]
+	public function testAnEnumSchemeMatchesItsNativeString(): void
+	{
+		$baseUrl = BaseUrl::fromConfig(new Config(['baseUrl' => 'https://example.com']));
+
+		self::assertSame($baseUrl->toNative('http'), $baseUrl->toNative(UrlScheme::Http));
+		self::assertSame($baseUrl->toOrigin('http'), $baseUrl->toOrigin(UrlScheme::Http));
+	}
+
+	/**
+	 * Test that a scheme this application does not model is still accepted.
+	 *
+	 * The enum covers what an installation is configured to serve, not every scheme
+	 * in existence. A caller holding some other scheme must still be able to render
+	 * it rather than being refused.
+	 */
+	#[Test]
+	public function testAnUnmodelledSchemeIsStillAccepted(): void
+	{
+		$baseUrl = BaseUrl::fromConfig(new Config(['baseUrl' => 'https://example.com']));
+
+		self::assertSame('ftp://example.com', $baseUrl->toNative('ftp'));
+	}
+
+	/**
+	 * Test that a scheme written into the base URL is kept verbatim when unrecognised.
+	 *
+	 * Rewriting it to the default would make a misconfiguration render as a working
+	 * URL on the wrong protocol, which is far harder to notice than the wrong one.
+	 */
+	#[Test]
+	public function testAnUnmodelledConfiguredSchemeIsKept(): void
+	{
+		$baseUrl = BaseUrl::fromConfig(new Config(['baseUrl' => 'ftp://example.com']));
+
+		self::assertSame('ftp', $baseUrl->getScheme());
+		self::assertSame('ftp://example.com', $baseUrl->toNative());
+	}
+
+	/**
+	 * Test that a scheme in the base URL outranks the standalone default.
+	 */
+	#[Test]
+	public function testTheConfiguredBaseUrlSchemeOutranksTheDefault(): void
+	{
+		$baseUrl = BaseUrl::fromConfig(
+			new Config(['baseUrl' => 'http://example.com', 'defaultUrlScheme' => 'https'])
+		);
+
+		self::assertSame(UrlScheme::Http->value, $baseUrl->getScheme());
+		self::assertSame('http://example.com', $baseUrl->toNative());
+	}
+
+	/**
+	 * Test that the standalone default stands in for a base URL given as a bare host.
+	 */
+	#[Test]
+	public function testTheDefaultStandsInForASchemelessBaseUrl(): void
+	{
+		$baseUrl = BaseUrl::fromConfig(
+			new Config(['baseUrl' => 'example.com', 'defaultUrlScheme' => 'http'])
+		);
+
+		self::assertSame('http', $baseUrl->getScheme());
+		self::assertSame('http://example.com', $baseUrl->toNative());
+	}
+
+	/**
+	 * Test that a misspelt default is corrected rather than rendered.
+	 */
+	#[Test]
+	public function testAMisspeltDefaultIsCorrected(): void
+	{
+		$baseUrl = BaseUrl::fromConfig(
+			new Config(['baseUrl' => 'example.com', 'defaultUrlScheme' => 'htttps'])
+		);
+
+		self::assertSame(UrlScheme::Https->value, $baseUrl->getScheme());
+		self::assertSame('https://example.com', $baseUrl->toNative());
 	}
 }

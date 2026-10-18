@@ -40,6 +40,53 @@ final class ThemeManifestValidatorTest extends TestCase
 	}
 
 	/**
+	 * Test that an optional service provider declaration validates when it is
+	 * a non-empty string — whether the class resolves is `Theme`'s concern.
+	 */
+	#[Test]
+	public function testValidateAcceptsAServiceProviderString(): void
+	{
+		$data = ['id' => 'mytheme', 'name' => 'My Theme', 'serviceProvider' => 'App\Provider\Service'];
+
+		self::assertSame($data, $this->validator()->validate($data, '/path/to/theme.json'));
+	}
+
+	/**
+	 * Test that an absent service provider declaration is valid.
+	 */
+	#[Test]
+	public function testValidateAcceptsAnAbsentServiceProvider(): void
+	{
+		$data = ['id' => 'mytheme', 'name' => 'My Theme'];
+
+		self::assertSame($data, $this->validator()->validate($data, '/path/to/theme.json'));
+	}
+
+	/**
+	 * Test that a declared service provider that is empty is invalid.
+	 */
+	#[Test]
+	public function testValidateThrowsWhenServiceProviderEmpty(): void
+	{
+		$this->expectException(ThemeException::class);
+		$this->expectExceptionMessageIsOrContains('Invalid manifest data from');
+
+		$this->validator()->validate(['id' => 'mytheme', 'name' => 'My Theme', 'serviceProvider' => ''], '/path/to/theme.json');
+	}
+
+	/**
+	 * Test that a declared service provider that is not a string is invalid.
+	 */
+	#[Test]
+	public function testValidateThrowsWhenServiceProviderNotString(): void
+	{
+		$this->expectException(ThemeException::class);
+		$this->expectExceptionMessageIsOrContains('Invalid manifest data from');
+
+		$this->validator()->validate(['id' => 'mytheme', 'name' => 'My Theme', 'serviceProvider' => 42], '/path/to/theme.json');
+	}
+
+	/**
 	 * Test that a manifest without an id is invalid.
 	 */
 	#[Test]

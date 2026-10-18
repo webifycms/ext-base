@@ -21,8 +21,7 @@ use Symfony\Component\Console\Application as ConsoleApplication;
 use Webify\Base\Domain\Event\DomainEventPublisherInterface;
 use Webify\Base\Infrastructure\Contract\{
 	AssetsPublisherInterface,
-	ServiceProviderInterface,
-	TemplateMapOverridesInterface
+	ServiceProviderInterface
 };
 use Webify\Base\Infrastructure\Provider\BaseService;
 
@@ -70,6 +69,5 @@ final class BaseServiceTest extends TestCase
 		self::assertArrayHasKey(DomainEventPublisherInterface::class, $definitions);
 		self::assertArrayHasKey(LoggerInterface::class, $definitions);
 		self::assertArrayHasKey(AssetsPublisherInterface::class, $definitions);
-		self::assertArrayHasKey(TemplateMapOverridesInterface::class, $definitions);
 	}
 }

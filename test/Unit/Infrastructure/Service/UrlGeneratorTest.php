@@ -13,109 +13,92 @@ declare(strict_types=1);
 
 namespace Webify\Base\Test\Unit\Infrastructure\Service;
 
-use League\Route\Router;
 use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test, UsesClass};
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Webify\Base\Infrastructure\Contract\{BaseUrlInterface, UrlType};
-use Webify\Base\Infrastructure\Service\{BaseUrl, Config, UrlGenerator};
+use Webify\Base\Domain\ValueObject\ResourcePath;
+use Webify\Base\Infrastructure\Contract\{BaseUrlInterface, Routing\RouterInterface, UrlType};
+use Webify\Base\Infrastructure\Service\UrlGenerator;
 use Webify\Base\Test\Unit\Infrastructure\Service\Example\ExampleResourcePath;
 
 /**
- * UrlGeneratorTest tests the functionality of the UrlGenerator service.
+ * UrlGeneratorTest tests the functionality of UrlGenerator.
  *
  * @internal
  */
 #[CoversClass(UrlGenerator::class)]
 #[CoversMethod(UrlGenerator::class, 'route')]
-#[CoversMethod(UrlGenerator::class, 'path')]
 #[CoversMethod(UrlGenerator::class, 'to')]
-#[UsesClass(Router::class)]
-#[UsesClass(BaseUrl::class)]
-#[UsesClass(Config::class)]
-#[UsesClass(ExampleResourcePath::class)]
+#[CoversMethod(UrlGenerator::class, 'path')]
+#[UsesClass(ResourcePath::class)]
 final class UrlGeneratorTest extends TestCase
 {
 	/**
-	 * The router used to build named routes.
-	 */
-	private Router $router;
-
-	/**
-	 * {@inheritdoc}
-	 */
-	protected function setUp(): void
-	{
-		$this->router = new Router();
-		$this->router->map('GET', '/post/{id}', static fn (): string => '')->setName('post');
-	}
-
-	/**
-	 * Test that a route generates a relative path.
+	 * Test that a route generates a relative path by default.
 	 */
 	#[Test]
 	public function testRouteGeneratesRelativePath(): void
 	{
-		$generator = new UrlGenerator($this->router, self::createStub(BaseUrlInterface::class));
+		$generator = new UrlGenerator(
+			self::routerReturning('/post/{id}', '/post/5'),
+			self::createStub(BaseUrlInterface::class)
+		);
 
-		self::assertSame('/post/5', $generator->route('post', ['id' => 5], UrlType::Relative));
+		self::assertSame('/post/5', $generator->route('post', ['id' => 5]));
 	}
 
 	/**
-	 * Test that an absolute URL uses the configured base URL with the default scheme.
+	 * Test that parameters matching no placeholder are appended as a query string.
 	 */
 	#[Test]
-	public function testRouteGeneratesAbsoluteUrlWithDefaultScheme(): void
+	public function testRouteAppendsUnusedParametersAsQueryString(): void
 	{
-		/** @var BaseUrlInterface&MockObject $baseUrl */
-		$baseUrl = $this->createMock(BaseUrlInterface::class);
-		$baseUrl->method('hasScheme')->willReturn(false);
-		$baseUrl->expects(self::once())
-			->method('toNative')
-			->with('https')
-			->willReturn('https://example.com')
-		;
+		$generator = new UrlGenerator(
+			self::routerReturning('/post/{id}', '/post/5'),
+			self::createStub(BaseUrlInterface::class)
+		);
 
-		$generator = new UrlGenerator($this->router, $baseUrl);
+		self::assertSame('/post/5?page=2', $generator->route('post', ['id' => 5, 'page' => 2]));
+	}
+
+	/**
+	 * Test that an appended query string uses `&` when the path already has one.
+	 */
+	#[Test]
+	public function testRouteAppendsQueryStringWithAmpersand(): void
+	{
+		$generator = new UrlGenerator(
+			self::routerReturning('/post/{id}', '/post/5?draft=1'),
+			self::createStub(BaseUrlInterface::class)
+		);
+
+		self::assertSame('/post/5?draft=1&page=2', $generator->route('post', ['id' => 5, 'page' => 2]));
+	}
+
+	/**
+	 * Test that an absolute route prefixes the configured base URL.
+	 */
+	#[Test]
+	public function testRouteGeneratesAbsoluteUrl(): void
+	{
+		$generator = new UrlGenerator(
+			self::routerReturning('/post/{id}', '/post/5'),
+			$this->absoluteBaseUrl('https://example.com')
+		);
 
 		self::assertSame('https://example.com/post/5', $generator->route('post', ['id' => 5], UrlType::Absolute));
 	}
 
 	/**
-	 * Test that an absolute URL uses the base URL's scheme when it already has one.
-	 */
-	#[Test]
-	public function testRouteGeneratesAbsoluteUrlWithExistingScheme(): void
-	{
-		/** @var BaseUrlInterface&MockObject $baseUrl */
-		$baseUrl = $this->createMock(BaseUrlInterface::class);
-		$baseUrl->method('hasScheme')->willReturn(true);
-		$baseUrl->expects(self::once())
-			->method('toNative')
-			->with(null)
-			->willReturn('http://example.com')
-		;
-
-		$generator = new UrlGenerator($this->router, $baseUrl);
-
-		self::assertSame('http://example.com/post/5', $generator->route('post', ['id' => 5], UrlType::Absolute));
-	}
-
-	/**
-	 * Test that a network-path URL delegates to toNative without a scheme.
+	 * Test that a network-path route drops the base URL scheme.
 	 */
 	#[Test]
 	public function testRouteGeneratesNetworkPathUrl(): void
 	{
-		/** @var BaseUrlInterface&MockObject $baseUrl */
-		$baseUrl = $this->createMock(BaseUrlInterface::class);
-		$baseUrl->expects(self::once())
-			->method('toNative')
-			->with('')
-			->willReturn('//example.com')
-		;
-
-		$generator = new UrlGenerator($this->router, $baseUrl);
+		$generator = new UrlGenerator(
+			self::routerReturning('/post/{id}', '/post/5'),
+			$this->networkPathBaseUrl('//example.com')
+		);
 
 		self::assertSame('//example.com/post/5', $generator->route('post', ['id' => 5], UrlType::NetworkPath));
 	}
@@ -126,81 +109,152 @@ final class UrlGeneratorTest extends TestCase
 	#[Test]
 	public function testPathGeneratesRelativePath(): void
 	{
-		$generator = new UrlGenerator($this->router, self::createStub(BaseUrlInterface::class));
+		$generator = new UrlGenerator(self::createStub(RouterInterface::class), self::createStub(BaseUrlInterface::class));
 
-		self::assertSame('/foo?bar=1', $generator->path('/foo?bar=1', UrlType::Relative));
+		self::assertSame('/foo', $generator->path('/foo'));
 	}
 
 	/**
-	 * Test that path resolves an absolute URL.
+	 * Test that path normalizes a path that does not start with a slash.
+	 */
+	#[Test]
+	public function testPathNormalizesAPathWithoutALeadingSlash(): void
+	{
+		$generator = new UrlGenerator(self::createStub(RouterInterface::class), self::createStub(BaseUrlInterface::class));
+
+		self::assertSame('/foo', $generator->path('foo'));
+	}
+
+	/**
+	 * Test that path appends the query parameters it is given.
+	 */
+	#[Test]
+	public function testPathAppendsQueryParameters(): void
+	{
+		$generator = new UrlGenerator(self::createStub(RouterInterface::class), self::createStub(BaseUrlInterface::class));
+
+		self::assertSame('/foo?bar=1', $generator->path('/foo', ['bar' => 1]));
+	}
+
+	/**
+	 * Test that path keeps an existing query string when it appends more.
+	 */
+	#[Test]
+	public function testPathKeepsAnExistingQueryString(): void
+	{
+		$generator = new UrlGenerator(self::createStub(RouterInterface::class), self::createStub(BaseUrlInterface::class));
+
+		self::assertSame('/foo?bar=1&baz=2', $generator->path('/foo?bar=1', ['baz' => 2]));
+	}
+
+	/**
+	 * Test that an absolute path prefixes the configured base URL.
 	 */
 	#[Test]
 	public function testPathGeneratesAbsoluteUrl(): void
 	{
-		/** @var BaseUrlInterface&MockObject $baseUrl */
-		$baseUrl = $this->createMock(BaseUrlInterface::class);
-		$baseUrl->method('hasScheme')->willReturn(false);
-		$baseUrl->expects(self::once())
-			->method('toNative')
-			->with('https')
-			->willReturn('https://example.com')
-		;
-
-		$generator = new UrlGenerator($this->router, $baseUrl);
-
-		self::assertSame('https://example.com/foo?bar=1', $generator->path('/foo?bar=1', UrlType::Absolute));
-	}
-
-	/**
-	 * Test that to resolves a resource path to a relative path.
-	 */
-	#[Test]
-	public function testToGeneratesRelativePathFromResourcePath(): void
-	{
-		$generator = new UrlGenerator($this->router, self::createStub(BaseUrlInterface::class));
-
-		self::assertSame('/about', $generator->to(ExampleResourcePath::fromString('about'), UrlType::Relative));
-	}
-
-	/**
-	 * Test that the default scheme is used only when the base URL has no scheme.
-	 */
-	#[Test]
-	public function testDefaultSchemeIsUsedOnlyWhenBaseUrlLacksScheme(): void
-	{
-		$schemes = [];
-
-		$baseUrl = self::createStub(BaseUrlInterface::class);
-		$baseUrl->method('hasScheme')->willReturn(false);
-		$baseUrl->method('toNative')
-			->willReturnCallback(static function (?string $scheme) use (&$schemes): string {
-				$schemes[] = $scheme;
-
-				return '//example.com';
-			})
-		;
-
-		$generator = new UrlGenerator($this->router, $baseUrl, 'http');
-
-		$generator->route('post', ['id' => 5], UrlType::Absolute);
-
-		self::assertSame(['http'], $schemes);
-	}
-
-	/**
-	 * Test that a real base URL composes with generated paths without double slashes.
-	 */
-	#[Test]
-	public function testRealBaseUrlDoesNotProduceDoubleSlashes(): void
-	{
 		$generator = new UrlGenerator(
-			$this->router,
-			BaseUrl::fromConfig(new Config(['baseUrl' => 'http://localhost']))
+			self::createStub(RouterInterface::class),
+			$this->absoluteBaseUrl('https://example.com')
 		);
 
-		self::assertSame('http://localhost/post/5', $generator->route('post', ['id' => 5], UrlType::Absolute));
-		self::assertSame('//localhost/post/5', $generator->route('post', ['id' => 5], UrlType::NetworkPath));
-		self::assertSame('/post/5', $generator->route('post', ['id' => 5], UrlType::Relative));
-		self::assertSame('http://localhost/foo?bar=1', $generator->path('/foo?bar=1', UrlType::Absolute));
+		self::assertSame('https://example.com/foo', $generator->path('/foo', [], UrlType::Absolute));
+	}
+
+	/**
+	 * Test that a network-path path drops the base URL scheme.
+	 */
+	#[Test]
+	public function testPathGeneratesNetworkPathUrl(): void
+	{
+		$generator = new UrlGenerator(
+			self::createStub(RouterInterface::class),
+			$this->networkPathBaseUrl('//example.com')
+		);
+
+		self::assertSame('//example.com/foo', $generator->path('/foo', [], UrlType::NetworkPath));
+	}
+
+	/**
+	 * Test that a resource path resolves to a relative URL.
+	 */
+	#[Test]
+	public function testToResolvesRelativeResourcePath(): void
+	{
+		$generator = new UrlGenerator(self::createStub(RouterInterface::class), self::createStub(BaseUrlInterface::class));
+
+		self::assertSame('/blog/my-post', $generator->to(ExampleResourcePath::fromString('blog/my-post')));
+	}
+
+	/**
+	 * Test that a resource path carries the query parameters it is given.
+	 */
+	#[Test]
+	public function testToAppendsQueryParameters(): void
+	{
+		$generator = new UrlGenerator(self::createStub(RouterInterface::class), self::createStub(BaseUrlInterface::class));
+
+		self::assertSame('/blog?page=2', $generator->to(ExampleResourcePath::fromString('blog'), ['page' => 2]));
+	}
+
+	/**
+	 * Test that a resource path resolves to an absolute URL.
+	 */
+	#[Test]
+	public function testToGeneratesAbsoluteUrl(): void
+	{
+		$generator = new UrlGenerator(
+			self::createStub(RouterInterface::class),
+			$this->absoluteBaseUrl('https://example.com')
+		);
+
+		self::assertSame(
+			'https://example.com/blog',
+			$generator->to(ExampleResourcePath::fromString('blog'), [], UrlType::Absolute)
+		);
+	}
+
+	/**
+	 * A router stub whose named route resolves to the given template and path.
+	 */
+	private static function routerReturning(string $template, string $generated): RouterInterface
+	{
+		$router = self::createStub(RouterInterface::class);
+		$router->method('routeTemplate')->willReturn($template);
+		$router->method('generate')->willReturn($generated);
+
+		return $router;
+	}
+
+	/**
+	 * A base URL that renders a scheme-ful URL for an absolute result.
+	 */
+	private function absoluteBaseUrl(string $native): BaseUrlInterface
+	{
+		/** @var BaseUrlInterface&MockObject $baseUrl */
+		$baseUrl = $this->createMock(BaseUrlInterface::class);
+		$baseUrl->expects(self::once())
+			->method('toNative')
+			->with()
+			->willReturn($native)
+		;
+
+		return $baseUrl;
+	}
+
+	/**
+	 * A base URL that renders a protocol-relative URL for a network-path result.
+	 */
+	private function networkPathBaseUrl(string $native): BaseUrlInterface
+	{
+		/** @var BaseUrlInterface&MockObject $baseUrl */
+		$baseUrl = $this->createMock(BaseUrlInterface::class);
+		$baseUrl->expects(self::once())
+			->method('toNative')
+			->with('')
+			->willReturn($native)
+		;
+
+		return $baseUrl;
 	}
 }

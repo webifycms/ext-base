@@ -18,10 +18,11 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Webify\Base\Application\Service\ConfigInterface;
 use Webify\Base\Infrastructure\Container\PhpDiContainerBuilder;
+use Webify\Base\Infrastructure\Contract\ExtensionRegistryInterface;
 use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Exception\ApplicationException;
-use Webify\Base\Infrastructure\Service\{Application, Config};
-use Webify\Base\Test\Unit\Infrastructure\Container\Example\{ExampleExtension, ExampleServiceProvider, ExampleTheme};
+use Webify\Base\Infrastructure\Service\{Application, Config, ExtensionRegistry};
+use Webify\Base\Test\Unit\Infrastructure\Container\Example\{ExampleExtension, ExampleServiceProvider};
 
 /**
  * PhpDiContainerBuilderTest tests the functionality of the PhpDiContainerBuilder class.
@@ -34,6 +35,7 @@ use Webify\Base\Test\Unit\Infrastructure\Container\Example\{ExampleExtension, Ex
 #[UsesClass(ApplicationException::class)]
 #[UsesClass(Config::class)]
 #[UsesClass(Environment::class)]
+#[UsesClass(ExtensionRegistry::class)]
 final class PhpDiContainerBuilderTest extends TestCase
 {
 	/**
@@ -137,6 +139,44 @@ final class PhpDiContainerBuilderTest extends TestCase
 	}
 
 	/**
+	 * Test that build registers the configured extensions as a registry, in
+	 * configuration order, for the renderer's view ladder.
+	 */
+	#[Test]
+	public function testBuildRegistersTheExtensionRegistry(): void
+	{
+		$app = $this->createApplication([
+			'extensions' => [
+				ExampleExtension::class,
+			],
+		]);
+		$builder   = new PhpDiContainerBuilder();
+		$container = $builder->build($app);
+
+		$registry = $container->get(ExtensionRegistryInterface::class);
+
+		self::assertInstanceOf(ExtensionRegistry::class, $registry);
+		self::assertSame([$container->get(ExampleExtension::class)], $registry->all());
+	}
+
+	/**
+	 * Test that the registry is registered even when no extension is configured,
+	 * so the renderer can always ask for it.
+	 */
+	#[Test]
+	public function testBuildRegistersAnEmptyExtensionRegistry(): void
+	{
+		$app       = $this->createApplication();
+		$builder   = new PhpDiContainerBuilder();
+		$container = $builder->build($app);
+
+		$registry = $container->get(ExtensionRegistryInterface::class);
+
+		self::assertInstanceOf(ExtensionRegistry::class, $registry);
+		self::assertSame([], $registry->all());
+	}
+
+	/**
 	 * Test that build enables compilation in production mode.
 	 */
 	#[Test]
@@ -161,7 +201,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 			'runtimePath' => $this->tempRuntimePath,
 			'configPath'  => '/app/config',
 			'themes'      => [
-				'default' => ExampleTheme::class,
+				'default' => __DIR__ . '/Example/theme',
 			],
 		], $extraConfig));
 		$envConfig = self::createStub(ConfigInterface::class);

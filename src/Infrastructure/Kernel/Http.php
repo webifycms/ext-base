@@ -14,13 +14,13 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Kernel;
 
 use Laminas\HttpHandlerRunner\Emitter\EmitterInterface;
-use League\Route\Http\Exception\NotFoundException;
-use League\Route\Router;
 use Nyholm\Psr7Server\ServerRequestCreatorInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 use Webify\Base\Infrastructure\Contract\ErrorHandlerInterface;
+use Webify\Base\Infrastructure\Contract\Routing\RouterInterface;
 use Webify\Base\Infrastructure\Environment\Environment;
+use Webify\Base\Infrastructure\Exception\RouteNotFoundException;
 
 /**
  * Http kernel handles the HTTP request/response lifecycle.
@@ -34,7 +34,7 @@ final readonly class Http
 	 * The constructor.
 	 */
 	public function __construct(
-		private Router $router,
+		private RouterInterface $router,
 		private ServerRequestCreatorInterface $serverRequestCreator,
 		private EmitterInterface $emitter,
 		private Environment $environment,
@@ -66,7 +66,7 @@ final readonly class Http
 				'method'    => $request->getMethod(),
 			]);
 
-			if ($this->environment->isDebugEnabled() && !$throwable instanceof NotFoundException) {
+			if ($this->environment->isDebugEnabled() && !$throwable instanceof RouteNotFoundException) {
 				throw $throwable;
 			}
 

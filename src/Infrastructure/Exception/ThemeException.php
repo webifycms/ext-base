@@ -16,7 +16,7 @@ namespace Webify\Base\Infrastructure\Exception;
 use RuntimeException;
 use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
-use Webify\Base\Infrastructure\Contract\ThemeInterface;
+use Webify\Base\Infrastructure\Contract\ServiceProviderInterface;
 
 /**
  * Exception thrown for theme related errors.
@@ -68,20 +68,20 @@ final class ThemeException extends RuntimeException implements TranslatableExcep
 	}
 
 	/**
-	 * Factory method to initiate when the configured theme class does not
-	 * implement the `ThemeInterface`.
+	 * Factory method to initiate when a manifest declared theme service
+	 * provider does not implement the `ServiceProviderInterface`.
 	 *
-	 * @param string $class the configured theme class name
+	 * @param string $class the declared provider class name
 	 */
-	public static function notATheme(string $class): self
+	public static function invalidServiceProvider(string $class): self
 	{
 		return new self(
 			new ExceptionTranslation(
 				'base.theme',
-				'not_a_theme',
+				'invalid_service_provider',
 				['class' => $class]
 			),
-			sprintf('Configured theme class "%s" must implement %s.', $class, ThemeInterface::class)
+			sprintf('Theme service provider "%s" must implement %s.', $class, ServiceProviderInterface::class)
 		);
 	}
 

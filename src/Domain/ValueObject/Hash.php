@@ -65,6 +65,22 @@ final readonly class Hash
 	}
 
 	/**
+	 * The identity hash that names a published assets directory.
+	 *
+	 * crc32 over the provider's identity string, truncated to six hex chars:
+	 * one algorithm, one length, one documented place (DP8 — every published
+	 * directory, theme's or app's, is named by this hash). The directory is
+	 * the version identity; noticing that the contents changed is the
+	 * publisher's reconciliation digest's job, never this hash's.
+	 *
+	 * @param string $value the provider's identity string
+	 */
+	public static function identity(string $value): self
+	{
+		return self::generate('crc32', $value);
+	}
+
+	/**
 	 * Factory method to create an instance from a known hash string.
 	 */
 	public static function fromString(string $value): self

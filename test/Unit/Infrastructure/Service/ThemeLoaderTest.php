@@ -19,8 +19,9 @@ use PHPUnit\Framework\TestCase;
 use Webify\Base\Application\Service\ConfigInterface;
 use Webify\Base\Infrastructure\Contract\{ServiceProviderInterface, ThemeInterface, ThemeResolverInterface};
 use Webify\Base\Infrastructure\Environment\{Environment, Type};
-use Webify\Base\Infrastructure\Service\{Application, Config, ThemeLoader};
-use Webify\Base\Test\Unit\Infrastructure\Theme\Example\{Active\ActiveTheme, Default\DefaultTheme};
+use Webify\Base\Infrastructure\Service\{Application, Config, ThemeConfig, ThemeLoader};
+use Webify\Base\Infrastructure\Theme\Theme;
+use Webify\Base\Test\Unit\Infrastructure\Theme\Example\Active\ExampleActiveServiceProvider;
 
 use function is_dir;
 use function mkdir;
@@ -44,8 +45,9 @@ use function unlink;
 #[UsesClass(ContainerBuilder::class)]
 #[UsesClass(ServiceProviderInterface::class)]
 #[UsesClass(ThemeInterface::class)]
-#[UsesClass(DefaultTheme::class)]
-#[UsesClass(ActiveTheme::class)]
+#[UsesClass(Theme::class)]
+#[UsesClass(ThemeConfig::class)]
+#[UsesClass(ExampleActiveServiceProvider::class)]
 final class ThemeLoaderTest extends TestCase
 {
 	/**
@@ -77,9 +79,9 @@ final class ThemeLoaderTest extends TestCase
 	#[Test]
 	public function testLoadRegistersActiveThemeProviderAndBindings(): void
 	{
-		$activeTheme = new ActiveTheme();
+		$activeTheme = $this->createActiveTheme();
 		$resolver    = $this->createMock(ThemeResolverInterface::class);
-		$resolver->expects(self::once())->method('default')->willReturn(new DefaultTheme());
+		$resolver->expects(self::once())->method('default')->willReturn($this->createDefaultTheme());
 		$resolver->expects(self::once())->method('active')->willReturn($activeTheme);
 
 		$app     = $this->createApplication();
@@ -102,7 +104,7 @@ final class ThemeLoaderTest extends TestCase
 	#[Test]
 	public function testLoadSkipsRegistrationWhenActiveSameAsDefault(): void
 	{
-		$default  = new DefaultTheme();
+		$default  = $this->createDefaultTheme();
 		$resolver = $this->createMock(ThemeResolverInterface::class);
 		$resolver->expects(self::once())->method('default')->willReturn($default);
 		$resolver->expects(self::once())->method('active')->willReturn($default);
@@ -123,7 +125,7 @@ final class ThemeLoaderTest extends TestCase
 	#[Test]
 	public function testLoadDoesNotFailWithoutProviders(): void
 	{
-		$default  = new DefaultTheme();
+		$default  = $this->createDefaultTheme();
 		$active   = self::createStub(ThemeInterface::class);
 		$resolver = $this->createMock(ThemeResolverInterface::class);
 		$resolver->expects(self::once())->method('default')->willReturn($default);
@@ -138,6 +140,31 @@ final class ThemeLoaderTest extends TestCase
 		self::assertCount(0, $app->getProviders());
 		self::assertSame($resolver, $container->get(ThemeResolverInterface::class));
 		self::assertSame($active, $container->get(ThemeInterface::class));
+	}
+
+	/**
+	 * Creates a manifest driven default theme without a service provider.
+	 */
+	private function createDefaultTheme(): Theme
+	{
+		return new Theme(new ThemeConfig([
+			'id'      => 'example-default',
+			'name'    => 'Example Default Theme',
+			'version' => '1.0.0',
+		]), $this->tempDir);
+	}
+
+	/**
+	 * Creates a manifest driven active theme declaring a service provider.
+	 */
+	private function createActiveTheme(): Theme
+	{
+		return new Theme(new ThemeConfig([
+			'id'              => 'example-active',
+			'name'            => 'Example Active Theme',
+			'version'         => '2.0.0',
+			'serviceProvider' => ExampleActiveServiceProvider::class,
+		]), $this->tempDir);
 	}
 
 	/**

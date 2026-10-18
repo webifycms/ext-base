@@ -14,9 +14,10 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Service;
 
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\BaseUrlInterface;
+use Webify\Base\Infrastructure\Contract\{BaseUrlInterface, UrlScheme};
 use Webify\Base\Infrastructure\Exception\BaseUrlConfigurationException;
 
+use function is_string;
 use function parse_url;
 use function sprintf;
 use function str_contains;
@@ -41,12 +42,11 @@ use function trim;
 final readonly class BaseUrl implements BaseUrlInterface
 {
 	/**
-	 * The default scheme.
-	 */
-	private const string DEFAULT_SCHEME = 'https';
-
-	/**
 	 * Private constructor enforces the use of the factory method.
+	 *
+	 * The scheme is held as a plain string rather than a `UrlScheme`, because it is
+	 * an observation of what was configured rather than a choice from a closed set.
+	 * The two are treated differently on purpose — see {@see self::fromConfig()}.
 	 */
 	private function __construct(
 		private ?string $scheme,
@@ -58,16 +58,23 @@ final readonly class BaseUrl implements BaseUrlInterface
 	/**
 	 * Factory method to initialize this from the config.
 	 *
+	 * The scheme is decided by two sources, and they are deliberately not treated
+	 * alike. `defaultUrlScheme` is a *setting* drawn from a closed set — an
+	 * installation either serves HTTP or serves HTTPS — so an unusable value there is
+	 * corrected to the default, because there is no third possibility to prefer.
+	 * A scheme written into `baseUrl` is an *observation*: it states where the site
+	 * lives. Correcting `htttps://example.com` to `https://example.com` would render
+	 * a plausible URL on a protocol nobody asked for, which is much harder to notice
+	 * than an obviously broken one, so it is reported exactly as written.
+	 *
 	 * @throws BaseUrlConfigurationException if the configurred base URL is not valid
 	 */
 	public static function fromConfig(ConfigInterface $config): self
 	{
-		$baseUrl = (string) $config->get('baseUrl', '');
-		$scheme  = (string) $config->get('defaultUrlScheme', self::DEFAULT_SCHEME);
+		$baseUrl    = (string) $config->get('baseUrl', '');
+		$normalized = trim($baseUrl);
 		// parse_url() only extracts the host correctly when a scheme or a
 		// leading "//" is present, so normalize bare host values first.
-		$normalized = trim($baseUrl);
-
 		if ('' === $normalized) {
 			return new self(null, '', null, '');
 		}
@@ -82,8 +89,16 @@ final readonly class BaseUrl implements BaseUrlInterface
 			throw BaseUrlConfigurationException::forInvalid($baseUrl);
 		}
 
+		$configured = $parts['scheme'] ?? null;
+
+		// A scheme written into the base URL wins; the default only stands in for a
+		// base URL given as a bare host.
+		$scheme = is_string($configured) && '' !== $configured
+			? $configured
+			: UrlScheme::fromConfig($config->get('defaultUrlScheme'))->value;
+
 		return new self(
-			$parts['scheme'] ?? trim($scheme),
+			$scheme,
 			$parts['host'],
 			$parts['port'] ?? null,
 			rtrim($parts['path'] ?? '', '/')
@@ -91,25 +106,31 @@ final readonly class BaseUrl implements BaseUrlInterface
 	}
 
 	/**
-	 * Get the native string value of the base URL.
+	 * {@inheritdoc}
 	 *
 	 * @throws BaseUrlConfigurationException if base URL is not configurred
 	 */
-	public function toNative(?string $scheme = null): string
+	public function toNative(string|UrlScheme|null $scheme = null): string
 	{
 		if ('' === $this->host) {
 			throw BaseUrlConfigurationException::notConfigured();
 		}
 
-		$url             = null !== $this->port ? sprintf('%s:%s', $this->host, $this->port) : $this->host;
-		$affectiveScheme = $scheme ?? $this->scheme;
+		return $this->format($this->affectiveScheme($scheme), withPrefix: true);
+	}
 
-		// An empty (or null) effective scheme yields a protocol-relative URL,
-		// while a concrete base URL must not end with a trailing slash so that
-		// consumers can safely append a "/path" segment.
-		return '' === (string) $affectiveScheme
-			? sprintf('//%s%s', $url, $this->path)
-			: sprintf('%s://%s%s', $affectiveScheme, $url, $this->path);
+	/**
+	 * {@inheritdoc}
+	 *
+	 * @throws BaseUrlConfigurationException if base URL is not configurred
+	 */
+	public function toOrigin(string|UrlScheme|null $scheme = null): string
+	{
+		if ('' === $this->host) {
+			throw BaseUrlConfigurationException::notConfigured();
+		}
+
+		return $this->format($this->affectiveScheme($scheme), withPrefix: false);
 	}
 
 	/**
@@ -142,5 +163,46 @@ final readonly class BaseUrl implements BaseUrlInterface
 	public function getPathPrefix(): string
 	{
 		return $this->path;
+	}
+
+	/**
+	 * Resolves the caller's scheme argument to the string that will be rendered.
+	 *
+	 * `null` defers to the configured scheme. An empty string is preserved verbatim,
+	 * because it is the caller's way of asking for a protocol-relative result and must
+	 * not collapse into the configured scheme on the way through.
+	 *
+	 * @param null|string|UrlScheme $scheme the requested scheme, if any
+	 */
+	private function affectiveScheme(string|UrlScheme|null $scheme): string
+	{
+		if (null === $scheme) {
+			return $this->scheme ?? '';
+		}
+
+		if ($scheme instanceof UrlScheme) {
+			return $scheme->value;
+		}
+
+		return $scheme;
+	}
+
+	/**
+	 * Renders the authority under the given scheme, with or without the prefix.
+	 *
+	 * @param null|string $affectiveScheme the scheme to render under; empty yields
+	 *                                     a protocol-relative value
+	 */
+	private function format(?string $affectiveScheme, bool $withPrefix): string
+	{
+		$url    = null !== $this->port ? sprintf('%s:%s', $this->host, $this->port) : $this->host;
+		$prefix = $withPrefix ? $this->path : '';
+
+		// An empty (or null) effective scheme yields a protocol-relative URL,
+		// while a concrete base URL must not end with a trailing slash so that
+		// consumers can safely append a "/path" segment.
+		return '' === (string) $affectiveScheme
+			? sprintf('//%s%s', $url, $prefix)
+			: sprintf('%s://%s%s', $affectiveScheme, $url, $prefix);
 	}
 }

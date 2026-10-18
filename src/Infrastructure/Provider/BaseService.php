@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace Webify\Base\Infrastructure\Provider;
 
-use Psr\Container\ContainerInterface;
-use Webify\Base\Application\Service\ConfigInterface;
 use Webify\Base\Infrastructure\Container\Definitions\{
 	ConsoleDefinitions,
 	EventDefinitions,
@@ -22,18 +20,17 @@ use Webify\Base\Infrastructure\Container\Definitions\{
 	LoggingDefinitions,
 	ServiceDefinitions,
 };
-use Webify\Base\Infrastructure\Contract\{
-	AssetsPublisherInterface,
-	BootstrapServiceProviderInterface,
-	ExtensionInterface,
-	ServiceProviderInterface,
-	ThemeResolverInterface,
-};
+use Webify\Base\Infrastructure\Contract\ServiceProviderInterface;
 
 /**
  * Base service provider that merges the grouped container definitions.
+ *
+ * It contributes container definitions only: the kernel performs no filesystem
+ * work at bootstrap. Publishing the assets of the active theme, the configured
+ * extensions and the application itself is a build step, run through the
+ * `assets:publish` console command.
  */
-final class BaseService implements ServiceProviderInterface, BootstrapServiceProviderInterface
+final class BaseService implements ServiceProviderInterface
 {
 	/**
 	 * {@inheritDoc}
@@ -47,37 +44,5 @@ final class BaseService implements ServiceProviderInterface, BootstrapServicePro
 			...LoggingDefinitions::getDefinitions(),
 			...ServiceDefinitions::getDefinitions(),
 		];
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	public function bootstrap(ContainerInterface $container): void
-	{
-		// Let's publish built assets of all
-		$config              = $container->get(ConfigInterface::class);
-		$publisher           = $container->get(AssetsPublisherInterface::class);
-		$resolver            = $container->get(ThemeResolverInterface::class);
-		$themeAssetsProvider = $resolver->active()->getAssetsProvider();
-
-		if (null !== $themeAssetsProvider) {
-			$publisher->publish($themeAssetsProvider);
-		}
-
-		/** @var array<string> $extensions */
-		$extensions = $config->get('extensions', []);
-
-		foreach ($extensions as $extension) {
-			if (!$container->has($extension)) {
-				continue;
-			}
-
-			/** @var ExtensionInterface $extensionInstance */
-			$extensionInstance = $container->get($extension);
-
-			if (null !== $extensionInstance->getAssetsProvider()) {
-				$publisher->publish($extensionInstance->getAssetsProvider());
-			}
-		}
 	}
 }

@@ -25,6 +25,7 @@ use Webify\Base\Domain\ValueObject\Hash;
  */
 #[CoversClass(Hash::class)]
 #[CoversMethod(Hash::class, 'generate')]
+#[CoversMethod(Hash::class, 'identity')]
 #[CoversMethod(Hash::class, 'fromString')]
 #[CoversMethod(Hash::class, 'toNative')]
 #[CoversMethod(Hash::class, 'equals')]
@@ -39,6 +40,37 @@ final class HashTest extends TestCase
 		$hash = Hash::generate('crc32', 'ext/blog@1.0.0');
 
 		self::assertNotEmpty($hash->toNative());
+	}
+
+	/**
+	 * Test that identity is the crc32 identity hash — the one algorithm that
+	 * names a published assets directory.
+	 */
+	#[Test]
+	public function testIdentityMatchesCrc32Generate(): void
+	{
+		self::assertSame(
+			Hash::generate('crc32', 'canvasCanvas0.1.0-alpha')->toNative(),
+			Hash::identity('canvasCanvas0.1.0-alpha')->toNative()
+		);
+	}
+
+	/**
+	 * Test that identity produces the default six-character hash.
+	 */
+	#[Test]
+	public function testIdentityUsesSixCharacters(): void
+	{
+		self::assertSame(6, strlen(Hash::identity('canvasCanvas0.1.0-alpha')->toNative()));
+	}
+
+	/**
+	 * Test that identity is deterministic.
+	 */
+	#[Test]
+	public function testIdentityIsDeterministic(): void
+	{
+		self::assertTrue(Hash::identity('appwebifycms0.0.1')->equals(Hash::identity('appwebifycms0.0.1')));
 	}
 
 	/**

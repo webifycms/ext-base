@@ -53,11 +53,15 @@ interface ThemeInterface
 	public function getTemplatePath(): TemplatePath;
 
 	/**
-	 * Returns the templates path mapped to the extension.
+	 * Returns the layout the theme produces for a document.
 	 *
-	 * @return array<string, TemplatePath>
+	 * The value is a layout name read from the theme's `theme.json` `layout` key:
+	 * usually bare (`main` → `templates/layouts/main.php`), though a namespaced
+	 * path is allowed, and it always resolves inside the theme only. Return
+	 * `null` when the theme produces no layout, in which case a rendered view is
+	 * left bare.
 	 */
-	public function getTemplateMap(): array;
+	public function getLayout(): ?string;
 
 	/**
 	 * Returns the service provider instance of the theme, in case no service provider should return `null`.

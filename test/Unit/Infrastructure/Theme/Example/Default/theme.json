@@ -1,5 +1,6 @@
 {
-    "id": "example-default",
-    "name": "Example Default Theme",
-    "version": "1.0.0"
+  "id": "example-default",
+  "name": "Example Default Theme",
+  "version": "1.0.0",
+  "layout": "layouts/default"
 }

@@ -15,13 +15,17 @@ namespace Webify\Base\Infrastructure\Theme;
 
 use Webify\Base\Infrastructure\Exception\ThemeException;
 
+use function array_key_exists;
 use function is_string;
 
 /**
  * Validates a theme manifest (`theme.json`) payload.
  *
  * A manifest is considered valid only when it declares both an `id` and a
- * `name`, each a non-empty string.
+ * `name`, each a non-empty string. An optional `serviceProvider`, when
+ * present, must also be a non-empty string; whether the class exists and
+ * implements `ServiceProviderInterface` is checked at resolution time by
+ * `Theme`, which must autoload it.
  */
 final class ThemeManifestValidator
 {
@@ -32,7 +36,8 @@ final class ThemeManifestValidator
 	 *
 	 * @return array<string, mixed> the validated manifest data
 	 *
-	 * @throws ThemeException when the manifest lacks a valid `id` or `name`
+	 * @throws ThemeException when the manifest lacks a valid `id` or a valid
+	 *                        `name`, or declares an invalid `serviceProvider`
 	 */
 	public function validate(array $data, string $path): array
 	{
@@ -41,6 +46,10 @@ final class ThemeManifestValidator
 		}
 
 		if ($this->isMissingRequiredField($data, 'name')) {
+			throw ThemeException::invalidManifest($path);
+		}
+
+		if (array_key_exists('serviceProvider', $data) && $this->isMissingRequiredField($data, 'serviceProvider')) {
 			throw ThemeException::invalidManifest($path);
 		}
 

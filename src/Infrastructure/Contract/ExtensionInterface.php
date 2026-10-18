@@ -40,7 +40,7 @@ interface ExtensionInterface
 	/**
 	 * Returns the list of service provider class names for this extension.
 	 *
-	 * @return list<class-string<BootstrapServiceProviderInterface|ServiceProviderInterface>>
+	 * @return BootstrapServiceProviderInterface[]|ServiceProviderInterface[]
 	 */
 	public function getProviders(): array;
 

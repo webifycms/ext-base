@@ -16,8 +16,10 @@ namespace Webify\Base\Test\Unit\Infrastructure\Theme;
 use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Domain\ValueObject\{Hash, TemplatePath};
+use Webify\Base\Infrastructure\Exception\ThemeException;
 use Webify\Base\Infrastructure\Service\{ThemeAssetsProvider, ThemeConfig};
 use Webify\Base\Infrastructure\Theme\Theme;
+use Webify\Base\Test\Unit\Infrastructure\Theme\Example\Active\ExampleActiveServiceProvider;
 
 use function is_dir;
 use function mkdir;
@@ -39,13 +41,15 @@ use function unlink;
 #[CoversMethod(Theme::class, 'getConfig')]
 #[CoversMethod(Theme::class, 'getRootPath')]
 #[CoversMethod(Theme::class, 'getTemplatePath')]
-#[CoversMethod(Theme::class, 'getTemplateMap')]
+#[CoversMethod(Theme::class, 'getLayout')]
 #[CoversMethod(Theme::class, 'getProvider')]
 #[CoversMethod(Theme::class, 'getAssetsProvider')]
 #[UsesClass(ThemeConfig::class)]
 #[UsesClass(ThemeAssetsProvider::class)]
+#[UsesClass(ThemeException::class)]
 #[UsesClass(TemplatePath::class)]
 #[UsesClass(Hash::class)]
+#[UsesClass(ExampleActiveServiceProvider::class)]
 final class ThemeTest extends TestCase
 {
 	/**
@@ -75,13 +79,10 @@ final class ThemeTest extends TestCase
 
 		$this->theme = new Theme(
 			new ThemeConfig([
-				'id'        => 'mytheme',
-				'name'      => 'My Theme',
-				'version'   => '1.2.3',
-				'templates' => [
-					'blog'  => 'blog/post',
-					'admin' => '/abs/path',
-				],
+				'id'      => 'mytheme',
+				'name'    => 'My Theme',
+				'version' => '1.2.3',
+				'layout'  => 'main',
 			]),
 			$this->rootPath
 		);
@@ -150,39 +151,38 @@ final class ThemeTest extends TestCase
 	}
 
 	/**
-	 * Test that relative manifest paths are anchored at the theme root.
+	 * Test that the layout is read from the manifest.
 	 */
 	#[Test]
-	public function testGetTemplateMapAnchorsRelativePaths(): void
+	public function testGetLayoutReadsTheManifest(): void
 	{
-		$map = $this->theme->getTemplateMap();
-
-		self::assertSame($this->rootPath . '/blog/post', $map['blog']->toNative());
-		self::assertSame('/abs/path', $map['admin']->toNative());
+		self::assertSame('main', $this->theme->getLayout());
 	}
 
 	/**
-	 * Test that non-string template entries are skipped.
+	 * Test that a theme without a declared layout returns null.
 	 */
 	#[Test]
-	public function testSkipsNonStringTemplateEntries(): void
+	public function testGetLayoutIsNullWhenNotDeclared(): void
 	{
-		$theme = $this->createTheme([
-			'templates' => [
-				'blog'  => 'blog/post',
-				'admin' => 123,
-				'other' => null,
-			],
-		]);
+		$theme = $this->createTheme(['id' => 'mytheme']);
 
-		$map = $theme->getTemplateMap();
-
-		self::assertCount(1, $map);
-		self::assertSame($this->rootPath . '/blog/post', $map['blog']->toNative());
+		self::assertNull($theme->getLayout());
 	}
 
 	/**
-	 * Test that a generic theme has no service provider.
+	 * Test that a non-string layout value is ignored.
+	 */
+	#[Test]
+	public function testGetLayoutIgnoresNonStringValues(): void
+	{
+		$theme = $this->createTheme(['id' => 'mytheme', 'layout' => 123]);
+
+		self::assertNull($theme->getLayout());
+	}
+
+	/**
+	 * Test that a theme without a declared `serviceProvider` has none.
 	 */
 	#[Test]
 	public function testGetProviderIsNull(): void
@@ -191,23 +191,99 @@ final class ThemeTest extends TestCase
 	}
 
 	/**
-	 * Test that no assets provider is returned when the dist directory is missing.
+	 * Test that the provider declared in the manifest is built and registered.
 	 */
 	#[Test]
-	public function testGetAssetsProviderIsNullWithoutDistDirectory(): void
+	public function testGetProviderBuildsDeclaredProvider(): void
 	{
+		$theme = $this->createTheme([
+			'id'              => 'mytheme',
+			'serviceProvider' => ExampleActiveServiceProvider::class,
+		]);
+
+		$provider = $theme->getProvider();
+
+		self::assertInstanceOf(ExampleActiveServiceProvider::class, $provider);
+		self::assertSame(['active.definition' => 'active-value'], $provider->getDefinitions());
+	}
+
+	/**
+	 * Test that a theme declaring a provider that does not implement the
+	 * provider contract cannot even be built — it fails loudly instead of
+	 * degrading into a providerless theme.
+	 */
+	#[Test]
+	public function testDeclaringANonProviderClassThrows(): void
+	{
+		$this->expectException(ThemeException::class);
+		$this->expectExceptionMessageIsOrContains('must implement');
+
+		$this->createTheme([
+			'id'              => 'mytheme',
+			'serviceProvider' => ThemeConfig::class,
+		]);
+	}
+
+	/**
+	 * Test that a theme declaring a provider class that does not exist cannot
+	 * be built.
+	 */
+	#[Test]
+	public function testDeclaringAnUnknownProviderClassThrows(): void
+	{
+		$this->expectException(ThemeException::class);
+		$this->expectExceptionMessageIsOrContains('must implement');
+
+		$this->createTheme([
+			'id'              => 'mytheme',
+			'serviceProvider' => 'Webify\Base\Test\No\Such\Provider',
+		]);
+	}
+
+	/**
+	 * Test that both contributed services are the same instance on every
+	 * call — a pipeline identifies its own assets provider by object
+	 * identity, so rebuilding it per call would make it unrecognizable.
+	 */
+	#[Test]
+	public function testContributedServiceIdentitiesAreStable(): void
+	{
+		$theme = $this->createTheme([
+			'id'              => 'mytheme',
+			'serviceProvider' => ExampleActiveServiceProvider::class,
+			'vite'            => ['devServerUrl' => 'http://localhost:5173'],
+		]);
+
+		self::assertSame($theme->getProvider(), $theme->getProvider());
+		self::assertSame($theme->getAssetsProvider(), $theme->getAssetsProvider());
+	}
+
+	/**
+	 * Test that no assets provider is returned when the manifest declares no
+	 * `vite` section — even when a dist directory happens to exist.
+	 */
+	#[Test]
+	public function testGetAssetsProviderIsNullWithoutViteSection(): void
+	{
+		mkdir($this->rootPath . '/dist', 0o755, true);
+
 		self::assertNull($this->theme->getAssetsProvider());
 	}
 
 	/**
-	 * Test that an assets provider is returned when the dist directory exists.
+	 * Test that an assets provider is built whenever the manifest declares a
+	 * `vite` section — with no dist existence check, so a theme that declares
+	 * assets but was never built fails loudly at resolution time.
 	 */
 	#[Test]
-	public function testGetAssetsProviderWhenDistDirectoryExists(): void
+	public function testGetAssetsProviderWhenViteSectionDeclared(): void
 	{
-		mkdir($this->rootPath . '/dist', 0o755, true);
+		$theme = $this->createTheme([
+			'id'    => 'mytheme',
+			'vite'  => ['devServerUrl' => 'http://localhost:5173'],
+		]);
 
-		self::assertInstanceOf(ThemeAssetsProvider::class, $this->theme->getAssetsProvider());
+		self::assertInstanceOf(ThemeAssetsProvider::class, $theme->getAssetsProvider());
 	}
 
 	/**

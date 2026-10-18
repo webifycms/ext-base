@@ -11,17 +11,15 @@
  */
 declare(strict_types=1);
 
-namespace Webify\Base\Infrastructure\Contract;
+namespace Webify\Base\Infrastructure\Contract\Routing;
 
 /**
- * Contract for template resolver.
+ * Contract for routes.
  */
-interface TemplateResolverInterface
+interface RoutesInterface
 {
 	/**
-	 * Resolved the template.
-	 *
-	 * @return array<string>
+	 * Register the routes.
 	 */
-	public function resolve(ExtensionInterface $extension, string $template): array;
+	public function register(RouterInterface $router): void;
 }

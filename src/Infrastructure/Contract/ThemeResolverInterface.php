@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace Webify\Base\Infrastructure\Contract;
 
-use Webify\Base\Domain\ValueObject\TemplatePath;
-
 /**
  * Contract for resolving the effective themes from the app configuration.
  *
@@ -36,26 +34,11 @@ interface ThemeResolverInterface
 	public function default(): ThemeInterface;
 
 	/**
-	 * Returns the effective themes in resolution order: the default theme first,
-	 * then the active theme when it differs, so the active theme can override.
+	 * Returns the effective themes in resolution order: the active theme first,
+	 * then the default theme as the fallback, so the active theme can override
+	 * the default one. When both are the same theme it appears once.
 	 *
 	 * @return list<ThemeInterface>
 	 */
 	public function themes(): array;
-
-	/**
-	 * Returns the template paths of the effective themes, default first and
-	 * active last, so the active theme can override the default theme.
-	 *
-	 * @return list<string>
-	 */
-	public function themeTemplatePaths(): array;
-
-	/**
-	 * Returns the template maps of the effective themes, default first and
-	 * active last, so the active theme can override the default theme.
-	 *
-	 * @return list<array<string, TemplatePath>>
-	 */
-	public function themeTemplateMaps(): array;
 }

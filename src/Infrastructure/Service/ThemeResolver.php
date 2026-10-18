@@ -18,22 +18,20 @@ use Webify\Base\Infrastructure\Contract\{ThemeInterface, ThemeResolverInterface}
 use Webify\Base\Infrastructure\Exception\ThemeException;
 use Webify\Base\Infrastructure\Theme\ThemeFactory;
 
-use function array_map;
-
 /**
  * Resolves the active theme from the app configuration.
  *
- * The `themes` config is a map:
+ * The `themes` config is a map of theme ids (or directory paths):
  *
  * ```php
  * 'themes' => [
- *     'default' => Canvas::class,   // always present
- *     'active'  => MyTheme::class|'theme-id',  // optional — falls back to `default`
+ *     'default' => 'canvas',    // always present — a theme id (or a path)
+ *     'active'  => 'other-id',  // optional — falls back to `default`
  * ],
  * ```
  *
- * This resolver is the single place that turns the configured theme class names
- * (or manifest theme ids/paths) into {@see ThemeInterface} instances, and it is
+ * This resolver is the single place that turns the configured theme ids (or
+ * directory paths) into {@see ThemeInterface} instances, and it is
  * what services should depend on instead of injecting `ThemeInterface` directly
  * (which cannot represent the default-vs-active/fallback distinction). Resolved
  * themes are memoized so each configured theme is built at most once per
@@ -42,7 +40,7 @@ use function array_map;
 final class ThemeResolver implements ThemeResolverInterface
 {
 	/**
-	 * Memorize resolved themes by config key so the same class is never built twice.
+	 * Memorize resolved themes by config key so the same theme is never built twice.
 	 *
 	 * @var array<string, ThemeInterface>
 	 */
@@ -84,8 +82,9 @@ final class ThemeResolver implements ThemeResolverInterface
 	}
 
 	/**
-	 * Returns the effective themes in resolution order: the default theme first,
-	 * then the active theme when it differs, so the active theme can override.
+	 * Returns the effective themes in resolution order: the active theme first,
+	 * then the default theme as the fallback, so the active theme can override
+	 * the default one.
 	 *
 	 * @return list<ThemeInterface>
 	 */
@@ -95,32 +94,10 @@ final class ThemeResolver implements ThemeResolverInterface
 		$active  = $this->active();
 
 		if ($active->getId() === $default->getId()) {
-			return [$default];
+			return [$active];
 		}
 
-		return [$default, $active];
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	public function themeTemplatePaths(): array
-	{
-		return array_map(
-			fn (ThemeInterface $theme) => $theme->getTemplatePath()->toNative(),
-			$this->themes()
-		);
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	public function themeTemplateMaps(): array
-	{
-		return array_map(
-			fn (ThemeInterface $theme) => $theme->getTemplateMap(),
-			$this->themes()
-		);
+		return [$active, $default];
 	}
 
 	/**

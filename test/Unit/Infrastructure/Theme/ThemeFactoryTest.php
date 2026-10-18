@@ -18,7 +18,6 @@ use PHPUnit\Framework\TestCase;
 use Webify\Base\Infrastructure\Exception\ThemeException;
 use Webify\Base\Infrastructure\Service\{Config, ThemeConfig};
 use Webify\Base\Infrastructure\Theme\{Theme, ThemeFactory, ThemeManifestValidator};
-use Webify\Base\Test\Unit\Infrastructure\Theme\Example\Default\DefaultTheme;
 
 use function file_put_contents;
 use function is_dir;
@@ -42,7 +41,6 @@ use function unlink;
 #[UsesClass(ThemeException::class)]
 #[UsesClass(ThemeManifestValidator::class)]
 #[UsesClass(Config::class)]
-#[UsesClass(DefaultTheme::class)]
 final class ThemeFactoryTest extends TestCase
 {
 	/**
@@ -99,40 +97,63 @@ final class ThemeFactoryTest extends TestCase
 	}
 
 	/**
-	 * Test that fromConfig resolves a configured theme class.
+	 * Test that the id is matched from the manifest, not the directory name —
+	 * a theme directory need not carry its id.
 	 */
 	#[Test]
-	public function testFromConfigResolvesConfiguredClass(): void
+	public function testFromConfigResolvesIdWhenDirectoryNameDiffers(): void
 	{
-		$theme = $this->createFactory()->fromConfig(DefaultTheme::class);
+		$themeDir = $this->createTheme('alpha', 'theme-alpha');
 
-		self::assertInstanceOf(DefaultTheme::class, $theme);
-		self::assertSame('example-default', $theme->getId());
-		self::assertSame('Example Default Theme', $theme->getName());
-		self::assertSame('1.0.0', $theme->getVersion());
+		$theme = $this->createFactory()->fromConfig('alpha');
+
+		self::assertInstanceOf(Theme::class, $theme);
+		self::assertSame('alpha', $theme->getId());
+		self::assertSame($themeDir, $theme->getRootPath());
 	}
 
 	/**
-	 * Test that a theme class resolves its configuration from the theme itself.
+	 * Test that an id no theme declares is rejected.
 	 */
 	#[Test]
-	public function testFromConfigClassThemeResolvesItsOwnConfig(): void
-	{
-		$theme = $this->createFactory()->fromConfig(DefaultTheme::class);
-
-		self::assertSame('example-default', $theme->getConfig()->get('id'));
-	}
-
-	/**
-	 * Test that fromConfig throws when the configured class is not a theme.
-	 */
-	#[Test]
-	public function testFromConfigThrowsWhenClassIsNotATheme(): void
+	public function testFromConfigThrowsForUnknownId(): void
 	{
 		$this->expectException(ThemeException::class);
-		$this->expectExceptionMessageIsOrContains('must implement');
+		$this->expectExceptionMessageIsOrContains('Theme nope not found');
+
+		$this->createFactory()->fromConfig('nope');
+	}
+
+	/**
+	 * Test that there is no class branch left: a fully qualified class name
+	 * is simply an unknown id.
+	 */
+	#[Test]
+	public function testFromConfigNeverInterpretsAValueAsAClassName(): void
+	{
+		$this->expectException(ThemeException::class);
+		$this->expectExceptionMessageIsOrContains('Theme ' . self::class . ' not found');
 
 		$this->createFactory()->fromConfig(self::class);
+	}
+
+	/**
+	 * Test that a broken manifest in a theme nobody configured is skipped by
+	 * the id index instead of breaking boot.
+	 */
+	#[Test]
+	public function testFromConfigIgnoresBrokenUnconfiguredManifests(): void
+	{
+		$broken = $this->tempDir . '/themes/broken';
+
+		mkdir($broken, 0o755, true);
+		file_put_contents($broken . '/theme.json', '{not json');
+
+		$themeDir = $this->createTheme('valid', 'theme-valid');
+
+		$theme = $this->createFactory()->fromConfig('valid');
+
+		self::assertSame($themeDir, $theme->getRootPath());
 	}
 
 	/**
@@ -141,12 +162,14 @@ final class ThemeFactoryTest extends TestCase
 	#[Test]
 	public function testFromConfigThrowsWhenManifestMissing(): void
 	{
-		mkdir($this->tempDir . '/themes/nomanifest', 0o755, true);
+		$dir = $this->tempDir . '/themes/nomanifest';
+
+		mkdir($dir, 0o755, true);
 
 		$this->expectException(ThemeException::class);
 		$this->expectExceptionMessageIsOrContains('Unable to read theme manifest from');
 
-		$this->createFactory()->fromConfig('nomanifest');
+		$this->createFactory()->fromConfig($dir);
 	}
 
 	/**
@@ -163,7 +186,7 @@ final class ThemeFactoryTest extends TestCase
 		$this->expectException(ThemeException::class);
 		$this->expectExceptionMessageIsOrContains('Invalid manifest data from');
 
-		$this->createFactory()->fromConfig('noid');
+		$this->createFactory()->fromConfig($dir);
 	}
 
 	/**
@@ -180,7 +203,29 @@ final class ThemeFactoryTest extends TestCase
 		$this->expectException(ThemeException::class);
 		$this->expectExceptionMessageIsOrContains('Invalid manifest data from');
 
-		$this->createFactory()->fromConfig('noname');
+		$this->createFactory()->fromConfig($dir);
+	}
+
+	/**
+	 * Test that fromConfig throws when the manifest declares a `serviceProvider`
+	 * that is not a non-empty string.
+	 */
+	#[Test]
+	public function testFromConfigThrowsWhenServiceProviderIsNotAString(): void
+	{
+		$dir = $this->tempDir . '/themes/badprovider';
+
+		mkdir($dir, 0o755, true);
+		file_put_contents($dir . '/theme.json', (string) json_encode([
+			'id'              => 'badprovider',
+			'name'            => 'Bad Provider Theme',
+			'serviceProvider' => 42,
+		]));
+
+		$this->expectException(ThemeException::class);
+		$this->expectExceptionMessageIsOrContains('Invalid manifest data from');
+
+		$this->createFactory()->fromConfig($dir);
 	}
 
 	/**
@@ -205,10 +250,13 @@ final class ThemeFactoryTest extends TestCase
 
 	/**
 	 * Writes a manifest driven theme under the temporary themes directory.
+	 *
+	 * @param string      $id        the manifest id to declare
+	 * @param null|string $directory the directory name, when it differs from the id
 	 */
-	private function createTheme(string $id): string
+	private function createTheme(string $id, ?string $directory = null): string
 	{
-		$dir = $this->tempDir . '/themes/' . $id;
+		$dir = $this->tempDir . '/themes/' . ($directory ?? $id);
 
 		mkdir($dir, 0o755, true);
 

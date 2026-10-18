@@ -25,14 +25,28 @@ use Psr\Http\Message\{
 	ServerRequestFactoryInterface,
 	StreamFactoryInterface,
 	UploadedFileFactoryInterface,
-	UriFactoryInterface
+	UriFactoryInterface,
 };
 use Webify\Base\Application\Service\ConfigInterface;
 use Webify\Base\Contract\EscaperInterface;
-use Webify\Base\Infrastructure\Contract\{BaseUrlInterface, DefinitionsInterface, UrlGeneratorInterface};
+use Webify\Base\Infrastructure\Contract\{
+	BaseUrlInterface,
+	CurrentRequestInterface,
+	CurrentUrlInterface,
+	DefinitionsInterface,
+	Routing\RouterInterface,
+	UrlGeneratorInterface,
+};
 use Webify\Base\Infrastructure\Helper\Escaper;
 use Webify\Base\Infrastructure\Kernel\Http;
-use Webify\Base\Infrastructure\Service\{BaseUrl, UrlGenerator};
+use Webify\Base\Infrastructure\Presentation\Http\Middleware\CaptureCurrentRequest;
+use Webify\Base\Infrastructure\Service\{
+	BaseUrl,
+	CurrentRequest,
+	CurrentUrl,
+	Routing\LeagueRouter,
+	UrlGenerator,
+};
 
 use function DI\{autowire, create, factory, get};
 
@@ -69,7 +83,10 @@ final class HttpDefinitions implements DefinitionsInterface
 					get(UploadedFileFactoryInterface::class),
 					get(StreamFactoryInterface::class),
 				),
-			// Route definitions and middleware are added during bootstrapping.
+			// The one shared League router instance. Route definitions and middleware
+			// are added during bootstrapping. The HTTP kernel, the URL generator and
+			// the RouterInterface adapter below all resolve this entry, so routes
+			// registered through the interface are visible to dispatch.
 			Router::class                        => factory(
 				static function (ContainerInterface $container): Router {
 					$strategy = new ApplicationStrategy();
@@ -77,9 +94,21 @@ final class HttpDefinitions implements DefinitionsInterface
 
 					$strategy->setContainer($container);
 					$router->setStrategy($strategy);
+					// Prepended, so the request is published before any other middleware
+					// runs. Resolved lazily by class name, because the holder it writes
+					// to does not exist until the container is asked for it here.
+					$router->lazyPrependMiddleware(CaptureCurrentRequest::class);
 
 					return $router;
 				}
+			),
+			// Thin adapter over the shared router above; carries no routes of its own.
+			// Group prefixes are composed inside the adapter itself, so a nested
+			// group cannot end up applying a prefix to an already-composed path.
+			RouterInterface::class               => factory(
+				static fn (ContainerInterface $container): RouterInterface => new LeagueRouter(
+					$container->get(Router::class)
+				)
 			),
 			EmitterInterface::class              => create(SapiEmitter::class),
 			'httpKernel'                         => autowire(Http::class),
@@ -89,8 +118,18 @@ final class HttpDefinitions implements DefinitionsInterface
 			),
 			UrlGeneratorInterface::class         => create(UrlGenerator::class)
 				->constructor(
-					get(Router::class),
+					get(RouterInterface::class),
 					get(BaseUrlInterface::class)
+				),
+			// The request in flight, and the URLs derived from it. Both interfaces
+			// and the concrete holder resolve to one shared instance for the request.
+			CurrentRequest::class                => create(CurrentRequest::class),
+			CurrentRequestInterface::class       => get(CurrentRequest::class),
+			CurrentUrlInterface::class           => create(CurrentUrl::class)
+				->constructor(
+					get(CurrentRequestInterface::class),
+					get(BaseUrlInterface::class),
+					get(UriFactoryInterface::class)
 				),
 		];
 	}

@@ -13,25 +13,40 @@ declare(strict_types=1);
 
 namespace Webify\Base\Infrastructure\Contract;
 
+use RuntimeException;
+
 /**
  * The asset pipeline contract.
  *
- * Given the set of asset entry points registered by extensions, the app, and the theme itself,
- * produce servable output.
+ * A pipeline is shared by every asset provider in the system; the provider is
+ * passed in per call rather than baked into the implementation. That is what
+ * lets the application, the theme and every extension resolve assets through
+ * the same service without any of them owning it.
  */
 interface AssetsPipelineInterface
 {
 	/**
 	 * Resolves the full HTML tags (script + associated CSS links) needed to
-	 * load a JS/TS entry point, since a single entry can pull in CSS and
-	 * dependency chunks that must be emitted alongside it.
+	 * load an entry point, since a single entry can pull in CSS and dependency
+	 * chunks that must be emitted alongside it.
+	 *
+	 * How an entry point is resolved — or whether it can be at all — is the
+	 * pipeline's own business, so implementations are free to refuse entry
+	 * points they do not manage.
+	 *
+	 * @param AssetsProviderInterface $provider the owner of the entry point
+	 * @param string                  $entry    the entry point name
+	 *
+	 * @throws RuntimeException when the implementation cannot resolve the entry
+	 *                          point for the given provider
 	 */
-	public function entrypoint(string $entry): string;
+	public function entrypoint(AssetsProviderInterface $provider, string $entry): string;
 
 	/**
 	 * Resolves the URL for a single static asset (image, font, etc.).
 	 *
-	 * @param string $entry the asset path
+	 * @param AssetsProviderInterface $provider the owner of the asset
+	 * @param string                  $entry    the asset path
 	 */
-	public function url(string $entry): string;
+	public function url(AssetsProviderInterface $provider, string $entry): string;
 }

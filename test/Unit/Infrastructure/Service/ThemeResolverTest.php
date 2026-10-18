@@ -17,11 +17,9 @@ use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Domain\ValueObject\TemplatePath;
 use Webify\Base\Infrastructure\Exception\ThemeException;
-use Webify\Base\Infrastructure\Service\{Config, ThemeResolver};
-use Webify\Base\Infrastructure\Theme\{Theme, ThemeFactory};
-use Webify\Base\Test\Unit\Infrastructure\Theme\Example\{Active\ActiveTheme, Default\DefaultTheme};
+use Webify\Base\Infrastructure\Service\{Config, ThemeConfig, ThemeResolver};
+use Webify\Base\Infrastructure\Theme\{Theme, ThemeFactory, ThemeManifestValidator};
 
-use function dirname;
 use function file_put_contents;
 use function is_dir;
 use function json_encode;
@@ -41,17 +39,25 @@ use function unlink;
 #[CoversMethod(ThemeResolver::class, 'active')]
 #[CoversMethod(ThemeResolver::class, 'default')]
 #[CoversMethod(ThemeResolver::class, 'themes')]
-#[CoversMethod(ThemeResolver::class, 'themeTemplatePaths')]
-#[CoversMethod(ThemeResolver::class, 'themeTemplateMaps')]
 #[UsesClass(Config::class)]
 #[UsesClass(Theme::class)]
+#[UsesClass(ThemeConfig::class)]
 #[UsesClass(ThemeFactory::class)]
 #[UsesClass(ThemeException::class)]
+#[UsesClass(ThemeManifestValidator::class)]
 #[UsesClass(TemplatePath::class)]
-#[UsesClass(DefaultTheme::class)]
-#[UsesClass(ActiveTheme::class)]
 final class ThemeResolverTest extends TestCase
 {
+	/**
+	 * The path of the example default theme fixture manifest.
+	 */
+	private const string DEFAULT_FIXTURE = __DIR__ . '/../Theme/Example/Default';
+
+	/**
+	 * The path of the example active theme fixture manifest.
+	 */
+	private const string ACTIVE_FIXTURE = __DIR__ . '/../Theme/Example/Active';
+
 	/**
 	 * Temporary directory used to host manifest driven themes.
 	 */
@@ -76,42 +82,42 @@ final class ThemeResolverTest extends TestCase
 	}
 
 	/**
-	 * Test that the default theme class is resolved from the configuration.
+	 * Test that the default theme is resolved from the configured directory path.
 	 */
 	#[Test]
-	public function testDefaultResolvesConfiguredThemeClass(): void
+	public function testDefaultResolvesConfiguredTheme(): void
 	{
 		$resolver = $this->createResolver([
 			'themes' => [
-				'default' => DefaultTheme::class,
-				'active'  => ActiveTheme::class,
+				'default' => self::DEFAULT_FIXTURE,
+				'active'  => self::ACTIVE_FIXTURE,
 			],
 		]);
 
 		$theme = $resolver->default();
 
-		self::assertInstanceOf(DefaultTheme::class, $theme);
+		self::assertInstanceOf(Theme::class, $theme);
 		self::assertSame('example-default', $theme->getId());
 		self::assertSame('Example Default Theme', $theme->getName());
 		self::assertSame('1.0.0', $theme->getVersion());
 	}
 
 	/**
-	 * Test that the active theme class is resolved from the configuration.
+	 * Test that the active theme is resolved from the configured directory path.
 	 */
 	#[Test]
-	public function testActiveResolvesConfiguredThemeClass(): void
+	public function testActiveResolvesConfiguredTheme(): void
 	{
 		$resolver = $this->createResolver([
 			'themes' => [
-				'default' => DefaultTheme::class,
-				'active'  => ActiveTheme::class,
+				'default' => self::DEFAULT_FIXTURE,
+				'active'  => self::ACTIVE_FIXTURE,
 			],
 		]);
 
 		$theme = $resolver->active();
 
-		self::assertInstanceOf(ActiveTheme::class, $theme);
+		self::assertInstanceOf(Theme::class, $theme);
 		self::assertSame('example-active', $theme->getId());
 		self::assertSame('Example Active Theme', $theme->getName());
 		self::assertSame('2.0.0', $theme->getVersion());
@@ -124,7 +130,7 @@ final class ThemeResolverTest extends TestCase
 	public function testActiveFallsBackToDefault(): void
 	{
 		$resolver = $this->createResolver([
-			'themes' => ['default' => DefaultTheme::class],
+			'themes' => ['default' => self::DEFAULT_FIXTURE],
 		]);
 
 		self::assertSame('example-default', $resolver->active()->getId());
@@ -138,7 +144,7 @@ final class ThemeResolverTest extends TestCase
 	{
 		$resolver = $this->createResolver([
 			'themes' => [
-				'default' => DefaultTheme::class,
+				'default' => self::DEFAULT_FIXTURE,
 				'active'  => '',
 			],
 		]);
@@ -154,7 +160,7 @@ final class ThemeResolverTest extends TestCase
 	{
 		$resolver = $this->createResolver([
 			'themes' => [
-				'default' => DefaultTheme::class,
+				'default' => self::DEFAULT_FIXTURE,
 				'active'  => 42,
 			],
 		]);
@@ -209,7 +215,7 @@ final class ThemeResolverTest extends TestCase
 	public function testDefaultIsMemoized(): void
 	{
 		$resolver = $this->createResolver([
-			'themes' => ['default' => DefaultTheme::class],
+			'themes' => ['default' => self::DEFAULT_FIXTURE],
 		]);
 
 		self::assertSame($resolver->default(), $resolver->default());
@@ -223,8 +229,8 @@ final class ThemeResolverTest extends TestCase
 	{
 		$resolver = $this->createResolver([
 			'themes' => [
-				'default' => DefaultTheme::class,
-				'active'  => ActiveTheme::class,
+				'default' => self::DEFAULT_FIXTURE,
+				'active'  => self::ACTIVE_FIXTURE,
 			],
 		]);
 
@@ -232,23 +238,23 @@ final class ThemeResolverTest extends TestCase
 	}
 
 	/**
-	 * Test that themes returns the default first and the active last.
+	 * Test that themes returns the active first and the default last.
 	 */
 	#[Test]
-	public function testThemesReturnsDefaultAndActive(): void
+	public function testThemesReturnsActiveAndDefault(): void
 	{
 		$resolver = $this->createResolver([
 			'themes' => [
-				'default' => DefaultTheme::class,
-				'active'  => ActiveTheme::class,
+				'default' => self::DEFAULT_FIXTURE,
+				'active'  => self::ACTIVE_FIXTURE,
 			],
 		]);
 
 		$themes = $resolver->themes();
 
 		self::assertCount(2, $themes);
-		self::assertSame('example-default', $themes[0]->getId());
-		self::assertSame('example-active', $themes[1]->getId());
+		self::assertSame('example-active', $themes[0]->getId());
+		self::assertSame('example-default', $themes[1]->getId());
 	}
 
 	/**
@@ -258,55 +264,13 @@ final class ThemeResolverTest extends TestCase
 	public function testThemesReturnsSingleWhenActiveSameAsDefault(): void
 	{
 		$resolver = $this->createResolver([
-			'themes' => ['default' => DefaultTheme::class],
+			'themes' => ['default' => self::DEFAULT_FIXTURE],
 		]);
 
 		$themes = $resolver->themes();
 
 		self::assertCount(1, $themes);
 		self::assertSame('example-default', $themes[0]->getId());
-	}
-
-	/**
-	 * Test that themeTemplatePaths returns the template paths default first.
-	 */
-	#[Test]
-	public function testThemeTemplatePaths(): void
-	{
-		$resolver = $this->createResolver([
-			'themes' => [
-				'default' => DefaultTheme::class,
-				'active'  => ActiveTheme::class,
-			],
-		]);
-
-		self::assertSame(
-			[
-				$this->fixtureThemeRoot('Default') . '/templates',
-				$this->fixtureThemeRoot('Active') . '/templates',
-			],
-			$resolver->themeTemplatePaths()
-		);
-	}
-
-	/**
-	 * Test that themeTemplateMaps returns the template maps default first.
-	 */
-	#[Test]
-	public function testThemeTemplateMaps(): void
-	{
-		$resolver = $this->createResolver([
-			'themes' => [
-				'default' => DefaultTheme::class,
-				'active'  => ActiveTheme::class,
-			],
-		]);
-
-		$maps = $resolver->themeTemplateMaps();
-
-		self::assertCount(2, $maps);
-		self::assertSame($this->fixtureThemeRoot('Default') . '/blog', $maps[0]['blog']->toNative());
-		self::assertSame($this->fixtureThemeRoot('Active') . '/blog', $maps[1]['blog']->toNative());
 	}
 
 	/**
@@ -367,14 +331,6 @@ final class ThemeResolverTest extends TestCase
 	private function createResolver(array $config): ThemeResolver
 	{
 		return new ThemeResolver(new Config($config), new ThemeFactory(new Config($config)));
-	}
-
-	/**
-	 * Returns the theme root of a fixture theme directory.
-	 */
-	private function fixtureThemeRoot(string $name): string
-	{
-		return dirname(__DIR__) . '/Theme/Example/' . $name;
 	}
 
 	/**

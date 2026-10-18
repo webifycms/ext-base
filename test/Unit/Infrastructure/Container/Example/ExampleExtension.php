@@ -42,11 +42,14 @@ final class ExampleExtension implements ExtensionInterface
 	/**
 	 * {@inheritdoc}
 	 *
-	 * @return list<class-string<ExampleExtensionServiceProvider>>
+	 * Providers are given as instances rather than class names, because the
+	 * container builder hands each one straight to `addDefinitions()`.
 	 */
 	public function getProviders(): array
 	{
-		return [ExampleExtensionServiceProvider::class];
+		return [
+			new ExampleExtensionServiceProvider(),
+		];
 	}
 
 	/**
