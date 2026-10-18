@@ -14,7 +14,8 @@ declare(strict_types=1);
 namespace Webify\Base\Test\Unit\Infrastructure\Container\Example;
 
 use Webify\Base\Domain\ValueObject\TemplatePath;
-use Webify\Base\Infrastructure\Contract\{AssetsProviderInterface, ExtensionInterface};
+use Webify\Base\Infrastructure\Contract\Extension\ExtensionInterface;
+use Webify\Base\Infrastructure\Contract\Provider\AssetsProviderInterface;
 
 /**
  * Example extension class for testing purposes.
@@ -79,8 +80,24 @@ final class ExampleExtension implements ExtensionInterface
 	/**
 	 * {@inheritdoc}
 	 */
+	public function getRootPath(): string
+	{
+		return __DIR__ . '/..';
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
 	public function getAssetsProvider(): ?AssetsProviderInterface
 	{
 		return null;
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function getBootstrappers(): array
+	{
+		// TODO: Implement getBootstrappers() method.
 	}
 }

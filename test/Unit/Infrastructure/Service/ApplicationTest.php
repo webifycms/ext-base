@@ -16,13 +16,13 @@ namespace Webify\Base\Test\Unit\Infrastructure\Service;
 use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use stdClass;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\{BootstrapServiceProviderInterface, ServiceProviderInterface};
+use Webify\Base\Infrastructure\Contract\{BootstrapServiceProviderInterface, HttpKernelInterface, ServiceProviderInterface};
 use Webify\Base\Infrastructure\Contract\ContainerBuilderInterface;
 use Webify\Base\Infrastructure\Environment\{Environment, Type};
 use Webify\Base\Infrastructure\Exception\ApplicationException;
 use Webify\Base\Infrastructure\Service\{Application, Config};
-use Webify\Base\Test\Unit\Infrastructure\Service\Example\ExampleHttpKernelInterface;
 
 /**
  * ApplicationTest tests the functionality of the Application class.
@@ -245,7 +245,7 @@ final class ApplicationTest extends TestCase
 		$environment = $this->createDevelopmentEnvironment();
 		$application = new Application($config, $environment);
 
-		$httpKernel = $this->createMock(ExampleHttpKernelInterface::class);
+		$httpKernel = $this->createMock(HttpKernelInterface::class);
 		$httpKernel->expects(self::once())->method('handle');
 
 		$container = $this->createMock(ContainerInterface::class);
@@ -253,6 +253,33 @@ final class ApplicationTest extends TestCase
 
 		$containerBuilder = $this->createMock(ContainerBuilderInterface::class);
 		$containerBuilder->expects(self::once())->method('build')->with($application)->willReturn($container);
+
+		$application->bootstrap($containerBuilder);
+		$application->run();
+	}
+
+	/**
+	 * Test that run reports a container entry that is not an HTTP kernel.
+	 *
+	 * A container entry is `mixed` by contract, so an entry holding anything
+	 * but a kernel is a wiring error — reported as one, instead of surfacing
+	 * as a call to a `handle()` the object never had.
+	 */
+	#[Test]
+	public function testRunReportsAContainerEntryThatIsNotAKernel(): void
+	{
+		$config      = $this->createTestConfig();
+		$environment = $this->createDevelopmentEnvironment();
+		$application = new Application($config, $environment);
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects(self::once())->method('get')->with('httpKernel')->willReturn(new stdClass());
+
+		$containerBuilder = $this->createMock(ContainerBuilderInterface::class);
+		$containerBuilder->expects(self::once())->method('build')->with($application)->willReturn($container);
+
+		$this->expectException(ApplicationException::class);
+		$this->expectExceptionMessageIsOrContains('Container entry "httpKernel" is not a');
 
 		$application->bootstrap($containerBuilder);
 		$application->run();

@@ -17,11 +17,12 @@ use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Container\PhpDiContainerBuilder;
-use Webify\Base\Infrastructure\Contract\ExtensionRegistryInterface;
+use Webify\Base\Infrastructure\Container\PhpDiBuilder;
+use Webify\Base\Infrastructure\Contract\Extension\ExtensionRegistryInterface;
 use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Exception\ApplicationException;
-use Webify\Base\Infrastructure\Service\{Application, Config, ExtensionRegistry};
+use Webify\Base\Infrastructure\Service\{Application, Config};
+use Webify\Base\Infrastructure\Service\Extension\ExtensionRegistry;
 use Webify\Base\Test\Unit\Infrastructure\Container\Example\{ExampleExtension, ExampleServiceProvider};
 
 /**
@@ -29,8 +30,8 @@ use Webify\Base\Test\Unit\Infrastructure\Container\Example\{ExampleExtension, Ex
  *
  * @internal
  */
-#[CoversClass(PhpDiContainerBuilder::class)]
-#[CoversMethod(PhpDiContainerBuilder::class, 'build')]
+#[CoversClass(PhpDiBuilder::class)]
+#[CoversMethod(PhpDiBuilder::class, 'build')]
 #[UsesClass(Application::class)]
 #[UsesClass(ApplicationException::class)]
 #[UsesClass(Config::class)]
@@ -68,7 +69,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 	public function testBuildReturnsContainer(): void
 	{
 		$app       = $this->createApplication();
-		$builder   = new PhpDiContainerBuilder();
+		$builder   = new PhpDiBuilder();
 		$container = $builder->build($app);
 
 		self::assertInstanceOf(ContainerInterface::class, $container);
@@ -81,7 +82,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 	public function testBuildMakesConfigAvailable(): void
 	{
 		$app       = $this->createApplication();
-		$builder   = new PhpDiContainerBuilder();
+		$builder   = new PhpDiBuilder();
 		$container = $builder->build($app);
 
 		self::assertTrue($container->has(ConfigInterface::class));
@@ -95,7 +96,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 	public function testBuildMakesEnvironmentAvailable(): void
 	{
 		$app       = $this->createApplication();
-		$builder   = new PhpDiContainerBuilder();
+		$builder   = new PhpDiBuilder();
 		$container = $builder->build($app);
 
 		self::assertTrue($container->has(Environment::class));
@@ -113,7 +114,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 				ExampleServiceProvider::class,
 			],
 		]);
-		$builder   = new PhpDiContainerBuilder();
+		$builder   = new PhpDiBuilder();
 		$container = $builder->build($app);
 
 		self::assertTrue($container->has('example.key'));
@@ -131,7 +132,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 				ExampleExtension::class,
 			],
 		]);
-		$builder   = new PhpDiContainerBuilder();
+		$builder   = new PhpDiBuilder();
 		$container = $builder->build($app);
 
 		self::assertTrue($container->has('extension.key'));
@@ -150,7 +151,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 				ExampleExtension::class,
 			],
 		]);
-		$builder   = new PhpDiContainerBuilder();
+		$builder   = new PhpDiBuilder();
 		$container = $builder->build($app);
 
 		$registry = $container->get(ExtensionRegistryInterface::class);
@@ -167,7 +168,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 	public function testBuildRegistersAnEmptyExtensionRegistry(): void
 	{
 		$app       = $this->createApplication();
-		$builder   = new PhpDiContainerBuilder();
+		$builder   = new PhpDiBuilder();
 		$container = $builder->build($app);
 
 		$registry = $container->get(ExtensionRegistryInterface::class);
@@ -183,7 +184,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 	public function testBuildEnablesCompilationInProduction(): void
 	{
 		$app       = $this->createApplication([], 'production');
-		$builder   = new PhpDiContainerBuilder();
+		$builder   = new PhpDiBuilder();
 		$container = $builder->build($app);
 
 		self::assertInstanceOf(ContainerInterface::class, $container);

@@ -18,9 +18,11 @@ use Webify\Base\Domain\Exception\InvalidUlidException;
 use Webify\Base\Domain\Service\UlidGeneratorInterface;
 
 /**
- * Implementation of a unique ID generator using Symfony's ULID.
- * ULID stands for Universally Unique Lexicographically Sortable Identifier,
- * which is a 128-bit identifier designed to be unique and sortable based on the time of creation.
+ * Hands out the short, unique codes used to identify things.
+ *
+ * A code is 128 bits of text that sorts by the time it was made, so a code
+ * made later comes after an older one — handy when records are listed newest
+ * first.
  */
 final readonly class SymfonyUlidGenerator implements UlidGeneratorInterface
 {

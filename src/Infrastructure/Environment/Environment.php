@@ -16,6 +16,8 @@ namespace Webify\Base\Infrastructure\Environment;
 use Webify\Base\Application\Service\ConfigInterface;
 use Webify\Base\Infrastructure\Exception\ApplicationEnvironmentException;
 
+use function is_string;
+
 /**
  * Environment represents the current environment of the application.
  */
@@ -36,12 +38,18 @@ final readonly class Environment
 	 */
 	public static function prepare(ConfigInterface $config): self
 	{
-		if (!$config->has('environment')) {
+		// Absent and present-but-not-a-string are the same outcome: an
+		// installation whose `environment` setting holds anything but a string
+		// has not declared one, and `get()` returning `mixed` means a present
+		// key is no guarantee of a usable value.
+		$environment = $config->has('environment') ? $config->get('environment') : null;
+
+		if (!is_string($environment)) {
 			throw ApplicationEnvironmentException::notDefinedInConfig();
 		}
 
 		return new self(
-			Type::fromString($config->get('environment')),
+			Type::fromString($environment),
 			(bool) $config->get('debug', false)
 		);
 	}

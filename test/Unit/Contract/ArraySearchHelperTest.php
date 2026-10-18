@@ -16,6 +16,7 @@ namespace Webify\Base\Test\Unit\Contract;
 use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Contract\ArraySearchHelper;
+use Webify\Base\Test\Unit\Contract\Fixture\ArraySearchSubject;
 
 /**
  * ArraySearchHelperTest tests the functionality of the ArraySearchHelper trait.
@@ -27,18 +28,16 @@ use Webify\Base\Contract\ArraySearchHelper;
 final class ArraySearchHelperTest extends TestCase
 {
 	/**
-	 * @var mixed anonymous class instance with the ArraySearchHelper trait
+	 * The subject carrying the trait under test.
 	 */
-	private mixed $helper;
+	private ArraySearchSubject $helper;
 
 	/**
 	 * {@inheritDoc}
 	 */
 	protected function setUp(): void
 	{
-		$this->helper = new class {
-			use ArraySearchHelper;
-		};
+		$this->helper = new ArraySearchSubject();
 	}
 
 	/**

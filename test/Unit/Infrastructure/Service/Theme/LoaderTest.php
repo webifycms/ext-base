@@ -14,12 +14,14 @@ declare(strict_types=1);
 namespace Webify\Base\Test\Unit\Infrastructure\Service;
 
 use DI\ContainerBuilder;
-use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test, UsesClass};
+use PHPUnit\Framework\Attributes\{CoversClass, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\{ServiceProviderInterface, ThemeInterface, ThemeResolverInterface};
+use Webify\Base\Infrastructure\Contract\Provider\ServiceProviderInterface;
+use Webify\Base\Infrastructure\Contract\Theme\{ResolverInterface, ThemeInterface};
 use Webify\Base\Infrastructure\Environment\{Environment, Type};
-use Webify\Base\Infrastructure\Service\{Application, Config, ThemeConfig, ThemeLoader};
+use Webify\Base\Infrastructure\Service\{Application, Config};
+use Webify\Base\Infrastructure\Service\Theme\{Config as ThemeConfig, Loader};
 use Webify\Base\Infrastructure\Theme\Theme;
 use Webify\Base\Test\Unit\Infrastructure\Theme\Example\Active\ExampleActiveServiceProvider;
 
@@ -36,8 +38,7 @@ use function unlink;
  *
  * @internal
  */
-#[CoversClass(ThemeLoader::class)]
-#[CoversMethod(ThemeLoader::class, 'load')]
+#[CoversClass(Loader::class)]
 #[UsesClass(Application::class)]
 #[UsesClass(Config::class)]
 #[UsesClass(Environment::class)]
@@ -48,7 +49,7 @@ use function unlink;
 #[UsesClass(Theme::class)]
 #[UsesClass(ThemeConfig::class)]
 #[UsesClass(ExampleActiveServiceProvider::class)]
-final class ThemeLoaderTest extends TestCase
+final class LoaderTest extends TestCase
 {
 	/**
 	 * Temporary runtime path for testing.
@@ -80,20 +81,20 @@ final class ThemeLoaderTest extends TestCase
 	public function testLoadRegistersActiveThemeProviderAndBindings(): void
 	{
 		$activeTheme = $this->createActiveTheme();
-		$resolver    = $this->createMock(ThemeResolverInterface::class);
+		$resolver    = $this->createMock(ResolverInterface::class);
 		$resolver->expects(self::once())->method('default')->willReturn($this->createDefaultTheme());
 		$resolver->expects(self::once())->method('active')->willReturn($activeTheme);
 
 		$app     = $this->createApplication();
 		$builder = new ContainerBuilder();
 
-		new ThemeLoader($resolver)->load($app, $builder);
+		new Loader($resolver)->load($app, $builder);
 		$container = $builder->build();
 
 		self::assertCount(1, $app->getProviders());
 		self::assertInstanceOf(ServiceProviderInterface::class, $app->getProviders()[0]);
 		self::assertSame(['active.definition' => 'active-value'], $app->getProviders()[0]->getDefinitions());
-		self::assertSame($resolver, $container->get(ThemeResolverInterface::class));
+		self::assertSame($resolver, $container->get(ResolverInterface::class));
 		self::assertSame($activeTheme, $container->get(ThemeInterface::class));
 		self::assertSame('active-value', $container->get('active.definition'));
 	}
@@ -105,14 +106,14 @@ final class ThemeLoaderTest extends TestCase
 	public function testLoadSkipsRegistrationWhenActiveSameAsDefault(): void
 	{
 		$default  = $this->createDefaultTheme();
-		$resolver = $this->createMock(ThemeResolverInterface::class);
+		$resolver = $this->createMock(ResolverInterface::class);
 		$resolver->expects(self::once())->method('default')->willReturn($default);
 		$resolver->expects(self::once())->method('active')->willReturn($default);
 
 		$app     = $this->createApplication();
 		$builder = new ContainerBuilder();
 
-		new ThemeLoader($resolver)->load($app, $builder);
+		new Loader($resolver)->load($app, $builder);
 		$container = $builder->build();
 
 		self::assertCount(0, $app->getProviders());
@@ -127,18 +128,18 @@ final class ThemeLoaderTest extends TestCase
 	{
 		$default  = $this->createDefaultTheme();
 		$active   = self::createStub(ThemeInterface::class);
-		$resolver = $this->createMock(ThemeResolverInterface::class);
+		$resolver = $this->createMock(ResolverInterface::class);
 		$resolver->expects(self::once())->method('default')->willReturn($default);
 		$resolver->expects(self::once())->method('active')->willReturn($active);
 
 		$app     = $this->createApplication();
 		$builder = new ContainerBuilder();
 
-		new ThemeLoader($resolver)->load($app, $builder);
+		new Loader($resolver)->load($app, $builder);
 		$container = $builder->build();
 
 		self::assertCount(0, $app->getProviders());
-		self::assertSame($resolver, $container->get(ThemeResolverInterface::class));
+		self::assertSame($resolver, $container->get(ResolverInterface::class));
 		self::assertSame($active, $container->get(ThemeInterface::class));
 	}
 

@@ -105,10 +105,12 @@ final class HttpDefinitions implements DefinitionsInterface
 			// Thin adapter over the shared router above; carries no routes of its own.
 			// Group prefixes are composed inside the adapter itself, so a nested
 			// group cannot end up applying a prefix to an already-composed path.
+			// The router is asked for by its class name so the factory receives it
+			// typed, rather than reading it out of the container as mixed.
 			RouterInterface::class               => factory(
-				static fn (ContainerInterface $container): RouterInterface => new LeagueRouter(
-					$container->get(Router::class)
-				)
+				static function (Router $router): RouterInterface {
+					return new LeagueRouter($router);
+				}
 			),
 			EmitterInterface::class              => create(SapiEmitter::class),
 			'httpKernel'                         => autowire(Http::class),

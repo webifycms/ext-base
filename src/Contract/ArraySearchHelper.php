@@ -22,9 +22,15 @@ trait ArraySearchHelper
 	/**
 	 * Search an array using a key or dot-notation path, recursively.
 	 *
-	 * @param string               $path    the array key or dot-notation path to search for (e.g., 'user', 'user.name')
-	 * @param array<string, mixed> $array   the array to search in
-	 * @param null|mixed           $default the default value to return if the key is not found
+	 * The array is typed `array<array-key, mixed>` rather than `array<string, mixed>`
+	 * because the recursion descends into *values*: a nested array read out of a
+	 * `mixed` slot carries no guarantee about the keys it was built with, and the
+	 * path is a string either way — an array indexed by ints simply has no path that
+	 * reaches it. Callers holding a string-keyed array pass it unchanged.
+	 *
+	 * @param string                  $path    the array key or dot-notation path to search for (e.g., 'user', 'user.name')
+	 * @param array<array-key, mixed> $array   the array to search in
+	 * @param null|mixed              $default the default value to return if the key is not found
 	 *
 	 * @return mixed the value found at the specified key or path, or the default value if not found
 	 */

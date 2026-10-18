@@ -20,6 +20,8 @@ use Webify\Base\Contract\Collection\Collection;
 use Webify\Base\Contract\Exception\{InvalidCollectionIndexException, InvalidCollectionItemTypeException};
 use Webify\Base\Test\Unit\Contract\Collection\Fixture\{Item, ItemCollection};
 
+use function is_string;
+
 /**
  * CollectionTest tests the functionality of the Collection class.
  *
@@ -275,7 +277,9 @@ final class CollectionTest extends TestCase
 		$collection = ItemCollection::from([new Item('one'), new Item('two')]);
 
 		$result = $collection->reduce(
-			fn (mixed $carry, Item $item): string => $carry . $item->getValue(),
+			// The carry is whatever the previous step returned, so it is
+			// narrowed here rather than typed `string` and hoped for.
+			fn (mixed $carry, Item $item): string => (is_string($carry) ? $carry : '') . $item->getValue(),
 			''
 		);
 

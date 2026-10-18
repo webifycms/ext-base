@@ -17,7 +17,7 @@ use Laminas\HttpHandlerRunner\Emitter\EmitterInterface;
 use Nyholm\Psr7Server\ServerRequestCreatorInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
-use Webify\Base\Infrastructure\Contract\ErrorHandlerInterface;
+use Webify\Base\Infrastructure\Contract\{ErrorHandlerInterface, HttpKernelInterface};
 use Webify\Base\Infrastructure\Contract\Routing\RouterInterface;
 use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Exception\RouteNotFoundException;
@@ -28,7 +28,7 @@ use Webify\Base\Infrastructure\Exception\RouteNotFoundException;
  * Creates the server request from PHP globals, dispatches it through the middleware pipeline and router,
  * and returns emits the response to the client.
  */
-final readonly class Http
+final readonly class Http implements HttpKernelInterface
 {
 	/**
 	 * The constructor.

@@ -14,32 +14,29 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Service;
 
 use DI\{Container, ContainerBuilder};
-use Webify\Base\Infrastructure\Contract\{ThemeInterface, ThemeResolverInterface};
+use Webify\Base\Infrastructure\Contract\Theme\{ThemeInterface, ResolverInterface};
 
 /**
- * Loads the theme(s) into the container.
+ * Adds the themes' services to the container.
  *
- * The default theme's provider is always registered first — it supplies the
- * fallback renderer/asset pipeline/behaviour. When an active theme differs from
- * the default, its provider is registered afterwards so its bindings win via
- * ordinary last-registration-wins DI semantics (per-active-theme bindings).
+ * The default theme's provider is registered first, because it supplies the
+ * fallback behaviour. When the theme in use is a different one, its provider
+ * is registered afterwards, so its own bindings win — the container keeps the
+ * last binding registered for a name.
  *
- * The resolved theme resolver and the active theme are bound so services can
- * depend on the resolver contract (the active/default fallback) rather than
- * injecting `ThemeInterface` directly.
+ * The theme in use and the resolver are also bound, so services can ask for
+ * the resolver and get the fallback right, instead of taking a single theme
+ * directly.
  */
 final readonly class ThemeLoader
 {
-	/**
-	 * The constructor.
-	 */
 	public function __construct(
-		private ThemeResolverInterface $resolver
+		private ResolverInterface $resolver
 	) {}
 
 	/**
-	 * Load the default and (if configured and different) active theme providers
-	 * and definitions.
+	 * Registers the default theme's services and, when the site uses a
+	 * different one, the theme in use as well.
 	 *
 	 * @param ContainerBuilder<Container> $builder
 	 */
@@ -55,13 +52,14 @@ final readonly class ThemeLoader
 		}
 
 		$builder->addDefinitions([
-			ThemeResolverInterface::class => $this->resolver,
+			ResolverInterface::class => $this->resolver,
 			ThemeInterface::class         => $active,
 		]);
 	}
 
 	/**
-	 * Registers a theme's provider and container definitions when it has one.
+	 * Registers a theme's provider and the services it declares, when it has
+	 * one.
 	 *
 	 * @param ContainerBuilder<Container> $builder
 	 */

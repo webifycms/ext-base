@@ -91,4 +91,23 @@ final class ApplicationException extends RuntimeException implements Translatabl
 			'Failed to create application runtime paths.'
 		);
 	}
+
+	/**
+	 * Factory method to initiate when a container entry holds something other
+	 * than the kernel the application resolves it for.
+	 *
+	 * @param string $id       the container entry the kernel is resolved from
+	 * @param string $expected the contract the kernel has to implement
+	 */
+	public static function invalidKernel(string $id, string $expected): self
+	{
+		return new self(
+			new ExceptionTranslation(
+				'base.config',
+				'invalid_kernel',
+				['id' => $id, 'expected' => $expected]
+			),
+			sprintf('Container entry "%s" is not a %s.', $id, $expected)
+		);
+	}
 }

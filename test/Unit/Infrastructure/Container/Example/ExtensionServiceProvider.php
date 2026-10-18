@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Webify\Base\Test\Unit\Infrastructure\Container\Example;
 
-use Webify\Base\Infrastructure\Contract\ServiceProviderInterface;
+use Webify\Base\Infrastructure\Contract\Provider\ServiceProviderInterface;
 
 /**
  * ExampleExtensionServiceProvider class for testing purposes.

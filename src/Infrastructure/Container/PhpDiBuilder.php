@@ -17,22 +17,19 @@ use DI\{Container, ContainerBuilder};
 use Psr\Container\ContainerInterface;
 use Throwable;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\{
-	BootstrapServiceProviderInterface,
-	ContainerBuilderInterface,
-	ExtensionInterface,
-	ExtensionRegistryInterface,
-	ServiceProviderInterface,
-};
+use Webify\Base\Infrastructure\Contract\Container\{BootstrapServiceProviderInterface, ContainerBuilderInterface, ServiceProviderInterface};
+use Webify\Base\Infrastructure\Contract\Extension\{ExtensionInterface, ExtensionRegistryInterface};
 use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Exception\ContainerException;
-use Webify\Base\Infrastructure\Service\{Application, ExtensionRegistry, ThemeLoader, ThemeResolver};
+use Webify\Base\Infrastructure\Service\{Application, ThemeLoader};
+use Webify\Base\Infrastructure\Service\Extension\ExtensionRegistry;
+use Webify\Base\Infrastructure\Service\Theme\ThemeResolver;
 use Webify\Base\Infrastructure\Theme\ThemeFactory;
 
 use function is_string;
 
 /**
- * Factory for building a PHP-Di container.
+ * Builds the container that holds every service the application uses.
  */
 final class PhpDiContainerBuilder implements ContainerBuilderInterface
 {
@@ -50,8 +47,8 @@ final class PhpDiContainerBuilder implements ContainerBuilderInterface
 			$builder->writeProxiesToFile(true, $app->getConfig()->cachePath);
 		}
 
-		// Config is made available before any provider definitions are added,
-		// so providers can reference it during the build phase if needed.
+		// The settings and the environment are added first, so a provider can
+		// read them while its own definitions are being collected.
 		$builder->addDefinitions([ConfigInterface::class => $app->getConfig()]);
 		$builder->addDefinitions([Environment::class => $app->getEnvironment()]);
 		$this->addDefinitionsFromConfig($app, $builder);
@@ -70,7 +67,7 @@ final class PhpDiContainerBuilder implements ContainerBuilderInterface
 	}
 
 	/**
-	 * Adds provider definitions to the container builder.
+	 * Adds the definitions of the configured providers.
 	 *
 	 * @param ContainerBuilder<Container> $builder
 	 */
@@ -92,8 +89,8 @@ final class PhpDiContainerBuilder implements ContainerBuilderInterface
 	}
 
 	/**
-	 * Adds provider definitions from extensions to the container builder, and
-	 * registers the extensions themselves for the renderer's ladder.
+	 * Adds the definitions of every configured extension and its providers, and
+	 * makes the extensions available as places to look for templates.
 	 *
 	 * @param ContainerBuilder<Container> $builder
 	 */
@@ -127,9 +124,9 @@ final class PhpDiContainerBuilder implements ContainerBuilderInterface
 			}
 		}
 
-		// The renderer needs the configured extensions as objects, in the order
-		// they were configured — that order is the resolution priority for a
-		// same-path collision between two extensions.
+		// The extensions are kept in the order they were configured, because
+		// that order decides which one wins when two ship a file with the same
+		// name.
 		$builder->addDefinitions([
 			ExtensionRegistryInterface::class => new ExtensionRegistry($extensions),
 		]);

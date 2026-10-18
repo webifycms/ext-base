@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Contract\Routing;
 
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
+use Psr\Http\Server\RequestHandlerInterface;
 use Webify\Base\Infrastructure\Exception\RouteNotFoundException;
 
 /**
@@ -23,50 +24,78 @@ use Webify\Base\Infrastructure\Exception\RouteNotFoundException;
  * rest of the application asks of "a router": dispatching a request against
  * the matched route and resolving a named route to a path. Everything the
  * router library offers beyond that stays behind the implementation.
+ *
+ * A handler is whatever the underlying router can dispatch: a class name of an
+ * invokable controller, a callable string, an invokable object or a closure, a
+ * `[class, method]` pair, or a PSR-15 request handler. It is typed here as what
+ * a router accepts rather than as `mixed`, so a handler of any other shape is
+ * refused at the call instead of at dispatch.
+ *
+ * @phpstan-type RouteHandler array{0: class-string|object, 1: string}|callable|RequestHandlerInterface|string
  */
 interface RouterInterface
 {
 	/**
 	 * Register a GET route.
+	 *
+	 * @param RouteHandler $handler
 	 */
-	public function get(string $path, mixed $handler, ?string $name = null): self;
+	public function get(string $path, array|callable|RequestHandlerInterface|string $handler, ?string $name = null): self;
 
 	/**
 	 * Register a POST route.
+	 *
+	 * @param RouteHandler $handler
 	 */
-	public function post(string $path, mixed $handler, ?string $name = null): self;
+	public function post(string $path, array|callable|RequestHandlerInterface|string $handler, ?string $name = null): self;
 
 	/**
 	 * Register a PUT route.
+	 *
+	 * @param RouteHandler $handler
 	 */
-	public function put(string $path, mixed $handler, ?string $name = null): self;
+	public function put(string $path, array|callable|RequestHandlerInterface|string $handler, ?string $name = null): self;
 
 	/**
 	 * Register a DELETE route.
+	 *
+	 * @param RouteHandler $handler
 	 */
-	public function delete(string $path, mixed $handler, ?string $name = null): self;
+	public function delete(string $path, array|callable|RequestHandlerInterface|string $handler, ?string $name = null): self;
 
 	/**
 	 * Register a PATCH route.
+	 *
+	 * @param RouteHandler $handler
 	 */
-	public function patch(string $path, mixed $handler, ?string $name = null): self;
+	public function patch(string $path, array|callable|RequestHandlerInterface|string $handler, ?string $name = null): self;
 
 	/**
 	 * Register an OPTIONS route.
+	 *
+	 * @param RouteHandler $handler
 	 */
-	public function options(string $path, mixed $handler, ?string $name = null): self;
+	public function options(string $path, array|callable|RequestHandlerInterface|string $handler, ?string $name = null): self;
 
 	/**
 	 * Register a HEAD route.
+	 *
+	 * @param RouteHandler $handler
 	 */
-	public function head(string $path, mixed $handler, ?string $name = null): self;
+	public function head(string $path, array|callable|RequestHandlerInterface|string $handler, ?string $name = null): self;
 
 	/**
 	 * Map one or more HTTP methods to a route.
 	 *
+	 * @param RouteHandler         $handler
 	 * @param array<string>|string $methods
 	 */
-	public function map(array|string $methods, string $path, mixed $handler, ?string $name = null): self;
+	public function map(
+		array|string $methods,
+		string $path,
+		array|callable|RequestHandlerInterface|string $handler,
+		?string $name = null
+	): self;
 
 	/**
 	 * Create a route group.

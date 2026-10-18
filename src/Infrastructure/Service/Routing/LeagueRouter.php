@@ -17,6 +17,7 @@ use InvalidArgumentException;
 use League\Route\Http\Exception\NotFoundException;
 use League\Route\{Route, Router};
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
+use Psr\Http\Server\RequestHandlerInterface;
 use Webify\Base\Infrastructure\Contract\Routing\RouterInterface;
 use Webify\Base\Infrastructure\Exception\RouteNotFoundException;
 
@@ -34,8 +35,6 @@ use Webify\Base\Infrastructure\Exception\RouteNotFoundException;
 final readonly class LeagueRouter implements RouterInterface
 {
 	/**
-	 * The constructor.
-	 *
 	 * @param string $prefix the group scope prefix applied to every route mapped
 	 *                       through this instance ('' at the root scope)
 	 */
@@ -47,64 +46,89 @@ final readonly class LeagueRouter implements RouterInterface
 	/**
 	 * {@inheritDoc}
 	 */
-	public function get(string $path, mixed $handler, ?string $name = null): RouterInterface
-	{
+	public function get(
+		string $path,
+		array|callable|RequestHandlerInterface|string $handler,
+		?string $name = null
+	): RouterInterface {
 		return $this->map('GET', $path, $handler, $name);
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
-	public function post(string $path, mixed $handler, ?string $name = null): RouterInterface
-	{
+	public function post(
+		string $path,
+		array|callable|RequestHandlerInterface|string $handler,
+		?string $name = null
+	): RouterInterface {
 		return $this->map('POST', $path, $handler, $name);
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
-	public function put(string $path, mixed $handler, ?string $name = null): RouterInterface
-	{
+	public function put(
+		string $path,
+		array|callable|RequestHandlerInterface|string $handler,
+		?string $name = null
+	): RouterInterface {
 		return $this->map('PUT', $path, $handler, $name);
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
-	public function delete(string $path, mixed $handler, ?string $name = null): RouterInterface
-	{
+	public function delete(
+		string $path,
+		array|callable|RequestHandlerInterface|string $handler,
+		?string $name = null
+	): RouterInterface {
 		return $this->map('DELETE', $path, $handler, $name);
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
-	public function patch(string $path, mixed $handler, ?string $name = null): RouterInterface
-	{
+	public function patch(
+		string $path,
+		array|callable|RequestHandlerInterface|string $handler,
+		?string $name = null
+	): RouterInterface {
 		return $this->map('PATCH', $path, $handler, $name);
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
-	public function options(string $path, mixed $handler, ?string $name = null): RouterInterface
-	{
+	public function options(
+		string $path,
+		array|callable|RequestHandlerInterface|string $handler,
+		?string $name = null
+	): RouterInterface {
 		return $this->map('OPTIONS', $path, $handler, $name);
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
-	public function head(string $path, mixed $handler, ?string $name = null): RouterInterface
-	{
+	public function head(
+		string $path,
+		array|callable|RequestHandlerInterface|string $handler,
+		?string $name = null
+	): RouterInterface {
 		return $this->map('HEAD', $path, $handler, $name);
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
-	public function map(array|string $methods, string $path, mixed $handler, ?string $name = null): RouterInterface
-	{
+	public function map(
+		array|string $methods,
+		string $path,
+		array|callable|RequestHandlerInterface|string $handler,
+		?string $name = null
+	): RouterInterface {
 		$route = $this->router->map($methods, $this->scopePath($path), $handler);
 
 		if (null !== $name) {

@@ -44,11 +44,6 @@ use function json_decode;
 final class ThemeFactory
 {
 	/**
-	 * The manifest file name.
-	 */
-	private const string MANIFEST_FILE = 'theme.json';
-
-	/**
 	 * The id → root map, built once per factory from every theme under the
 	 * configured themes path. Themes nobody configured are indexed by their
 	 * `id` only and never validated — a broken unconfigured theme must not
@@ -116,7 +111,7 @@ final class ThemeFactory
 			return $this->themeIndex;
 		}
 
-		$pattern   = $this->config->themesPath . DIRECTORY_SEPARATOR . '*' . DIRECTORY_SEPARATOR . self::MANIFEST_FILE;
+		$pattern   = $this->config->themesPath . DIRECTORY_SEPARATOR . '*' . DIRECTORY_SEPARATOR . Theme::MANIFEST_FILE;
 		$manifests = false === ($found = glob($pattern)) ? [] : $found;
 		$index     = [];
 
@@ -142,7 +137,7 @@ final class ThemeFactory
 	 */
 	private function readManifest(string $root): array
 	{
-		$path = $root . DIRECTORY_SEPARATOR . self::MANIFEST_FILE;
+		$path = $root . DIRECTORY_SEPARATOR . Theme::MANIFEST_FILE;
 
 		if (!file_exists($path)) {
 			throw ThemeException::manifestNotFound($path);

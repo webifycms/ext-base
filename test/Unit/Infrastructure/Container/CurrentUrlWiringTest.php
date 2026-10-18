@@ -89,8 +89,9 @@ final class CurrentUrlWiringTest extends TestCase
 	#[Test]
 	public function testDispatchingCapturesTheRequestForTheUrlService(): void
 	{
-		$container = $this->createContainer();
-		$router    = $container->get(Router::class);
+		$container  = $this->createContainer();
+		$router     = $this->router($container);
+		$currentUrl = $this->currentUrl($container);
 
 		// Observed from inside the route handler, i.e. after the middleware has run.
 		$seen = null;
@@ -98,8 +99,8 @@ final class CurrentUrlWiringTest extends TestCase
 		$router->map(
 			'GET',
 			'/blog/{slug}',
-			static function () use (&$seen, $container): ResponseInterface {
-				$seen = $container->get(CurrentUrlInterface::class)->current();
+			static function () use (&$seen, $currentUrl): ResponseInterface {
+				$seen = $currentUrl->current();
 
 				return new Response();
 			}
@@ -124,16 +125,17 @@ final class CurrentUrlWiringTest extends TestCase
 	#[Test]
 	public function testDispatchingBuildsAnAbsoluteUrlWithoutRepeatingThePrefix(): void
 	{
-		$container = $this->createContainer(['baseUrl' => 'https://example.com/cms']);
-		$router    = $container->get(Router::class);
+		$container  = $this->createContainer(['baseUrl' => 'https://example.com/cms']);
+		$router     = $this->router($container);
+		$currentUrl = $this->currentUrl($container);
 
 		$seen = null;
 
 		$router->map(
 			'GET',
 			'/cms/blog',
-			static function () use (&$seen, $container): ResponseInterface {
-				$seen = $container->get(CurrentUrlInterface::class)->current(UrlType::Absolute);
+			static function () use (&$seen, $currentUrl): ResponseInterface {
+				$seen = $currentUrl->current(UrlType::Absolute);
 
 				return new Response();
 			}
@@ -168,16 +170,17 @@ final class CurrentUrlWiringTest extends TestCase
 	#[Test]
 	public function testDispatchingReadsTheRefererOfTheRequestInFlight(): void
 	{
-		$container = $this->createContainer();
-		$router    = $container->get(Router::class);
+		$container  = $this->createContainer();
+		$router     = $this->router($container);
+		$currentUrl = $this->currentUrl($container);
 
 		$seen = null;
 
 		$router->map(
 			'GET',
 			'/blog',
-			static function () use (&$seen, $container): ResponseInterface {
-				$seen = $container->get(CurrentUrlInterface::class)->previous();
+			static function () use (&$seen, $currentUrl): ResponseInterface {
+				$seen = $currentUrl->previous();
 
 				return new Response();
 			}
@@ -202,16 +205,17 @@ final class CurrentUrlWiringTest extends TestCase
 	#[Test]
 	public function testDispatchingDropsACrossOriginReferer(): void
 	{
-		$container = $this->createContainer();
-		$router    = $container->get(Router::class);
+		$container  = $this->createContainer();
+		$router     = $this->router($container);
+		$currentUrl = $this->currentUrl($container);
 
 		$seen = 'unset';
 
 		$router->map(
 			'GET',
 			'/blog',
-			static function () use (&$seen, $container): ResponseInterface {
-				$seen = $container->get(CurrentUrlInterface::class)->previous();
+			static function () use (&$seen, $currentUrl): ResponseInterface {
+				$seen = $currentUrl->previous();
 
 				return new Response();
 			}
@@ -225,6 +229,34 @@ final class CurrentUrlWiringTest extends TestCase
 		$router->dispatch($request);
 
 		self::assertNull($seen);
+	}
+
+	/**
+	 * Resolve the shared league router the definitions register.
+	 */
+	private function router(ContainerInterface $container): Router
+	{
+		$router = $container->get(Router::class);
+
+		self::assertInstanceOf(Router::class, $router);
+
+		return $router;
+	}
+
+	/**
+	 * Resolve the current-URL service the definitions register.
+	 *
+	 * Resolved before dispatch rather than inside the route handler on purpose:
+	 * the handler reads the holder the capture middleware wrote to, and that
+	 * read is what the test is about — not when the service was resolved.
+	 */
+	private function currentUrl(ContainerInterface $container): CurrentUrlInterface
+	{
+		$currentUrl = $container->get(CurrentUrlInterface::class);
+
+		self::assertInstanceOf(CurrentUrlInterface::class, $currentUrl);
+
+		return $currentUrl;
 	}
 
 	/**

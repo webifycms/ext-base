@@ -6,6 +6,7 @@ includes:
 	- vendor/phpat/phpat/extension.neon
 
 parameters:
+	level: 10
 	paths:
 		- src
 		- test

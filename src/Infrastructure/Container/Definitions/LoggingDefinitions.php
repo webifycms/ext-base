@@ -21,6 +21,7 @@ use Webify\Base\Infrastructure\Contract\DefinitionsInterface;
 use Webify\Base\Infrastructure\Environment\Environment;
 
 use function DI\factory;
+use function is_string;
 
 /**
  * The logging definitions: a JSON-on-disk PSR-3 logger whose verbosity is
@@ -43,7 +44,12 @@ final class LoggingDefinitions implements DefinitionsInterface
 					);
 					$handler->setFormatter(new JsonFormatter());
 
-					return new Logger($config->get('id'))->pushHandler($handler);
+					// The channel is a cosmetic label the container factory cannot
+					// fail over, so a configured `id` of the wrong type falls back
+					// to the conventional name rather than throwing.
+					$id = $config->get('id');
+
+					return new Logger(is_string($id) ? $id : 'app')->pushHandler($handler);
 				}
 			),
 		];

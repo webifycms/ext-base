@@ -20,17 +20,20 @@ use Webify\Base\Infrastructure\Container\Definitions\{
 	LoggingDefinitions,
 	ServiceDefinitions,
 };
-use Webify\Base\Infrastructure\Contract\ServiceProviderInterface;
+use Webify\Base\Infrastructure\Contract\Provider\ServiceProviderInterface;
 
 /**
- * Base service provider that merges the grouped container definitions.
+ * The provider that gives the application its built-in services.
  *
- * It contributes container definitions only: the kernel performs no filesystem
- * work at bootstrap. Publishing the assets of the active theme, the configured
- * extensions and the application itself is a build step, run through the
+ * It brings together the definition groups the kernel keeps apart, so each
+ * area of the kernel can stay in its own file.
+ *
+ * It adds services and nothing else: the kernel does no file work while
+ * starting up. Publishing the files of the active theme, of the extensions and
+ * of the application itself is a separate step, run through the
  * `assets:publish` console command.
  */
-final class BaseService implements ServiceProviderInterface
+final class ServiceProvider implements ServiceProviderInterface
 {
 	/**
 	 * {@inheritDoc}

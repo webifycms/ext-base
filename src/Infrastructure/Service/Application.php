@@ -15,14 +15,16 @@ namespace Webify\Base\Infrastructure\Service;
 
 use Psr\Container\ContainerInterface;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\{BootstrapServiceProviderInterface, ServiceProviderInterface};
-use Webify\Base\Infrastructure\Contract\ContainerBuilderInterface;
+use Webify\Base\Infrastructure\Contract\Bootstrap\BootstrapperInterface;
+use Webify\Base\Infrastructure\Contract\Container\BuilderInterface;
+use Webify\Base\Infrastructure\Contract\Kernel\{ConsoleKernelInterface, HttpKernelInterface};
+use Webify\Base\Infrastructure\Contract\Provider\ServiceProviderInterface;
 use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Exception\ApplicationException;
 
 /**
- * The application class.
- * Bootstrap — uses configurations and environment and wires container, and kernels together.
+ * The application itself: it holds the settings, the providers and the
+ * container, and it starts the site.
  *
  * Usage:
  *
@@ -42,13 +44,16 @@ final class Application
 	private ContainerInterface $container;
 
 	/**
-	 * @var array<BootstrapServiceProviderInterface|ServiceProviderInterface> the application service providers
+	 * @var list<BootstrapperInterface> the application bootstrappers
+	 */
+	private array $bootstrappers = [];
+
+	/**
+	 * @var list<ServiceProviderInterface> the application service providers
 	 */
 	private array $providers = [];
 
 	/**
-	 * The constructor.
-	 *
 	 * @param ConfigInterface $config      the configuration instance
 	 * @param Environment     $environment the environment instance
 	 *
@@ -78,15 +83,23 @@ final class Application
 	}
 
 	/**
-	 * Register service providers and this should be called before booting the application.
+	 * Adds a bootstrapper.
 	 */
-	public function registerProvider(BootstrapServiceProviderInterface|ServiceProviderInterface $provider): void
+	public function registerBootstrapper(BootstrapperInterface $bootstrapper): void
+	{
+		$this->bootstrappers[] = $bootstrapper;
+	}
+
+	/**
+	 * Adds a provider of services, which has to happen before the application is started.
+	 */
+	public function registerProvider(ServiceProviderInterface $provider): void
 	{
 		$this->providers[] = $provider;
 	}
 
 	/**
-	 * Get the application container.
+	 * The container holding the application's services.
 	 */
 	public function getContainer(): ContainerInterface
 	{
@@ -94,9 +107,9 @@ final class Application
 	}
 
 	/**
-	 * Get the application service providers.
+	 * The providers of services the application knows about.
 	 *
-	 * @return array<BootstrapServiceProviderInterface|ServiceProviderInterface>
+	 * @return list<ServiceProviderInterface>
 	 */
 	public function getProviders(): array
 	{
@@ -104,7 +117,7 @@ final class Application
 	}
 
 	/**
-	 * Get the application configuration.
+	 * The application's settings.
 	 */
 	public function getConfig(): ConfigInterface
 	{
@@ -112,7 +125,7 @@ final class Application
 	}
 
 	/**
-	 * Get the application environment.
+	 * Which environment the application is running in.
 	 */
 	public function getEnvironment(): Environment
 	{
@@ -120,38 +133,81 @@ final class Application
 	}
 
 	/**
-	 * Bootstrap the application and handle an HTTP request.
+	 * Starts the application and answers a web request.
+	 *
+	 * @throws ApplicationException when the container does not hold an HTTP kernel
 	 */
 	public function run(): void
 	{
-		$this->container->get('httpKernel')->handle();
+		$this->httpKernel()->handle();
 	}
 
 	/**
-	 * Bootstrap the application and handle a console command.
+	 * Starts the application, runs the console command and ends the process
+	 * with the exit code that command returned.
+	 *
+	 * @throws ApplicationException when the container does not hold a console kernel
 	 */
 	public function runConsole(): never
 	{
-		exit($this->container->get('consoleKernel')->handle());
+		exit($this->consoleKernel()->handle());
 	}
 
 	/**
-	 * Bootstrap the application.
+	 * Builds the container and then lets each provider add its routes, its
+	 * commands and its middleware to it.
 	 */
-	public function bootstrap(ContainerBuilderInterface $containerBuilder): void
+	public function bootstrap(BuilderInterface $containerBuilder): void
 	{
 		$this->container = $containerBuilder->build($this);
 
-		// Bootstrap all service providers that implement `BootstrapServiceProviderInterface`
-		foreach ($this->providers as $provider) {
-			if ($provider instanceof BootstrapServiceProviderInterface) {
-				$provider->bootstrap($this->container);
+		// Now that the container exists, let every provider that adds routes,
+		// commands or middleware do so.
+		foreach ($this->bootstrappers as $bootstrapper) {
+			if ($bootstrapper instanceof BootstrapperInterface) {
+				$bootstrapper->bootstrap($this->container);
 			}
 		}
 	}
 
 	/**
-	 * Create runtime directories if they don't exist.
+	 * The HTTP kernel, taken from the container entry it is registered under.
+	 *
+	 * A container entry can hold anything, so the kernel is recognized by the
+	 * contract it implements. An entry holding something else is a wiring
+	 * mistake, and is reported as one instead of being called.
+	 *
+	 * @throws ApplicationException when the entry holds something that is not an HTTP kernel
+	 */
+	private function httpKernel(): HttpKernelInterface
+	{
+		$kernel = $this->container->get(HttpKernelInterface::class);
+
+		if (!$kernel instanceof HttpKernelInterface) {
+			throw ApplicationException::invalidKernel('httpKernel', HttpKernelInterface::class);
+		}
+
+		return $kernel;
+	}
+
+	/**
+	 * The console kernel, taken from the container entry it is registered under.
+	 *
+	 * @throws ApplicationException when the entry holds something that is not a console kernel
+	 */
+	private function consoleKernel(): ConsoleKernelInterface
+	{
+		$kernel = $this->container->get(ConsoleKernelInterface::class);
+
+		if (!$kernel instanceof ConsoleKernelInterface) {
+			throw ApplicationException::invalidKernel('consoleKernel', ConsoleKernelInterface::class);
+		}
+
+		return $kernel;
+	}
+
+	/**
+	 * Creates the folders the site writes into, if they are not there yet.
 	 *
 	 * @throws ApplicationException if unable to create runtime directories
 	 */

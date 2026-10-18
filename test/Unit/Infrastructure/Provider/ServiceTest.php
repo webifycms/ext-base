@@ -19,19 +19,17 @@ use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Application as ConsoleApplication;
 use Webify\Base\Domain\Event\DomainEventPublisherInterface;
-use Webify\Base\Infrastructure\Contract\{
-	AssetsPublisherInterface,
-	ServiceProviderInterface
-};
-use Webify\Base\Infrastructure\Provider\BaseService;
+use Webify\Base\Infrastructure\Contract\Assets\PublisherInterface;
+use Webify\Base\Infrastructure\Contract\Provider\ServiceProviderInterface;
+use Webify\Base\Infrastructure\Provider\Service;
 
 /**
  * BaseServiceTest tests the functionality of the BaseService class.
  *
  * @internal
  */
-#[CoversClass(BaseService::class)]
-#[CoversMethod(BaseService::class, 'getDefinitions')]
+#[CoversClass(Service::class)]
+#[CoversMethod(Service::class, 'getDefinitions')]
 final class BaseServiceTest extends TestCase
 {
 	/**
@@ -40,20 +38,7 @@ final class BaseServiceTest extends TestCase
 	#[Test]
 	public function testImplementsInterfaces(): void
 	{
-		$provider = new BaseService();
-
-		self::assertInstanceOf(ServiceProviderInterface::class, $provider);
-	}
-
-	/**
-	 * Test that getDefinitions returns an array of definitions.
-	 */
-	#[Test]
-	public function testGetDefinitionsReturnsArray(): void
-	{
-		$provider = new BaseService();
-
-		self::assertIsArray($provider->getDefinitions());
+		self::assertInstanceOf(ServiceProviderInterface::class, new Service());
 	}
 
 	/**
@@ -62,12 +47,13 @@ final class BaseServiceTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsMergesEveryGroup(): void
 	{
-		$definitions = new BaseService()->getDefinitions();
+		$definitions = new Service()->getDefinitions();
 
+		self::assertIsArray($definitions);
 		self::assertArrayHasKey(RequestFactoryInterface::class, $definitions);
 		self::assertArrayHasKey(ConsoleApplication::class, $definitions);
 		self::assertArrayHasKey(DomainEventPublisherInterface::class, $definitions);
 		self::assertArrayHasKey(LoggerInterface::class, $definitions);
-		self::assertArrayHasKey(AssetsPublisherInterface::class, $definitions);
+		self::assertArrayHasKey(PublisherInterface::class, $definitions);
 	}
 }

@@ -71,7 +71,11 @@ final readonly class BaseUrl implements BaseUrlInterface
 	 */
 	public static function fromConfig(ConfigInterface $config): self
 	{
-		$baseUrl    = (string) $config->get('baseUrl', '');
+		// A configured base URL is expected to be a string. Anything else is
+		// treated as absent rather than cast into one: a number or a boolean
+		// states no host for a URL to point at.
+		$configured = $config->get('baseUrl');
+		$baseUrl    = is_string($configured) ? $configured : '';
 		$normalized = trim($baseUrl);
 		// parse_url() only extracts the host correctly when a scheme or a
 		// leading "//" is present, so normalize bare host values first.

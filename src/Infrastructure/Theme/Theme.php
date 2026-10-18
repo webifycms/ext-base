@@ -42,6 +42,11 @@ use function is_subclass_of;
 final readonly class Theme implements ThemeInterface
 {
 	/**
+	 * The manifest file every theme is declared in, within its root path.
+	 */
+	public const string MANIFEST_FILE = 'theme.json';
+
+	/**
 	 * The service provider declared in the manifest, if any.
 	 */
 	private ?ServiceProviderInterface $provider;
@@ -69,10 +74,22 @@ final readonly class Theme implements ThemeInterface
 
 	/**
 	 * {@inheritDoc}
+	 *
+	 * @throws ThemeException when the manifest declares no usable id
 	 */
 	public function getId(): string
 	{
-		return (string) $this->config->get('id');
+		$id = $this->config->get('id');
+
+		// The factory validates the manifest before a theme is built from it,
+		// so an id that is not a string can only reach here through a config
+		// that skipped validation. It is reported against the manifest rather
+		// than cast into an empty identity nothing could resolve.
+		if (!is_string($id)) {
+			throw ThemeException::invalidManifest($this->manifestPath());
+		}
+
+		return $id;
 	}
 
 	/**
@@ -80,7 +97,11 @@ final readonly class Theme implements ThemeInterface
 	 */
 	public function getName(): string
 	{
-		return (string) $this->config->get('name', $this->getId());
+		$name = $this->config->get('name');
+
+		// The id is the only other identity the manifest is validated for, so
+		// it is the one name falls back to.
+		return is_string($name) ? $name : $this->getId();
 	}
 
 	/**
@@ -88,7 +109,11 @@ final readonly class Theme implements ThemeInterface
 	 */
 	public function getVersion(): string
 	{
-		return (string) $this->config->get('version', '0.0.0');
+		$version = $this->config->get('version');
+
+		// A manifest may declare no version at all, and an unnamed version is
+		// no reason to refuse to build the theme.
+		return is_string($version) ? $version : '0.0.0';
 	}
 
 	/**
@@ -151,6 +176,14 @@ final readonly class Theme implements ThemeInterface
 	public function getAssetsProvider(): ?AssetsProviderInterface
 	{
 		return $this->assetsProvider;
+	}
+
+	/**
+	 * The path of the manifest this theme is declared in.
+	 */
+	private function manifestPath(): string
+	{
+		return $this->rootPath . '/' . self::MANIFEST_FILE;
 	}
 
 	/**

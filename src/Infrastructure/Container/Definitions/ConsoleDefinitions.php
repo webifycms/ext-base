@@ -20,6 +20,7 @@ use Webify\Base\Infrastructure\Contract\DefinitionsInterface;
 use Webify\Base\Infrastructure\Kernel\Console;
 
 use function DI\{autowire, factory};
+use function is_string;
 
 /**
  * The console definitions: the Symfony console application and the console
@@ -35,9 +36,16 @@ final class ConsoleDefinitions implements DefinitionsInterface
 		return [
 			ConsoleApplication::class => factory(
 				static function (ConfigInterface $config, ContainerInterface $container): ConsoleApplication {
+					// Read without the default and narrowed afterwards, so the
+					// fallback is written once: `get()` returns `mixed`, and a
+					// configured name of the wrong type must not reach a
+					// constructor expecting a string.
+					$name    = $config->get('name');
+					$version = $config->get('version');
+
 					return new ConsoleApplication(
-						$config->get('name', 'WebifyCMS'),
-						$config->get('version', '0.0.1'),
+						is_string($name) ? $name : 'WebifyCMS',
+						is_string($version) ? $version : '0.0.1',
 						$container
 					);
 				}
