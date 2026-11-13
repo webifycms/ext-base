@@ -19,7 +19,7 @@ use Webify\Base\Contract\ArraySearchHelper;
 use Webify\Base\Test\Unit\Contract\Fixture\ArraySearchSubject;
 
 /**
- * ArraySearchHelperTest tests the functionality of the ArraySearchHelper trait.
+ * Checks that a value can be found inside a nested array by its dotted path.
  *
  * @internal
  */
@@ -28,7 +28,7 @@ use Webify\Base\Test\Unit\Contract\Fixture\ArraySearchSubject;
 final class ArraySearchHelperTest extends TestCase
 {
 	/**
-	 * The subject carrying the trait under test.
+	 * The class that carries the piece of shared code being checked.
 	 */
 	private ArraySearchSubject $helper;
 
@@ -40,9 +40,6 @@ final class ArraySearchHelperTest extends TestCase
 		$this->helper = new ArraySearchSubject();
 	}
 
-	/**
-	 * Test searching for a value using a simple (non-dotted) key.
-	 */
 	#[Test]
 	public function testSearchWithSimpleKey(): void
 	{
@@ -52,9 +49,6 @@ final class ArraySearchHelperTest extends TestCase
 		self::assertSame(30, $this->helper->search('age', $array));
 	}
 
-	/**
-	 * Test searching for a nested value using dot notation.
-	 */
 	#[Test]
 	public function testSearchWithDotNotation(): void
 	{
@@ -75,9 +69,6 @@ final class ArraySearchHelperTest extends TestCase
 		self::assertTrue($this->helper->search('app.debug', $array));
 	}
 
-	/**
-	 * Test searching for a key that does not exist in the array.
-	 */
 	#[Test]
 	public function testSearchWithNonExistentKey(): void
 	{
@@ -86,9 +77,6 @@ final class ArraySearchHelperTest extends TestCase
 		self::assertNull($this->helper->search('age', $array));
 	}
 
-	/**
-	 * Test searching for a nested key that does not exist in the array.
-	 */
 	#[Test]
 	public function testSearchWithNonExistentNestedKey(): void
 	{
@@ -101,9 +89,6 @@ final class ArraySearchHelperTest extends TestCase
 		self::assertNull($this->helper->search('database.password', $array));
 	}
 
-	/**
-	 * Test searching returns a default value when the key does not exist.
-	 */
 	#[Test]
 	public function testSearchWithDefaultValue(): void
 	{
@@ -112,9 +97,6 @@ final class ArraySearchHelperTest extends TestCase
 		self::assertSame('default', $this->helper->search('age', $array, 'default'));
 	}
 
-	/**
-	 * Test searching with an empty path returns null.
-	 */
 	#[Test]
 	public function testSearchWithEmptyPath(): void
 	{
@@ -123,9 +105,6 @@ final class ArraySearchHelperTest extends TestCase
 		self::assertNull($this->helper->search('', $array));
 	}
 
-	/**
-	 * Test searching with a deeply nested dot-notated path.
-	 */
 	#[Test]
 	public function testSearchWithDeeplyNestedArray(): void
 	{
@@ -142,9 +121,6 @@ final class ArraySearchHelperTest extends TestCase
 		self::assertSame('deep-value', $this->helper->search('a.b.c.d', $array));
 	}
 
-	/**
-	 * Test searching returns null when the path goes beyond the existing depth.
-	 */
 	#[Test]
 	public function testSearchWithPartialPathReturnsNull(): void
 	{
@@ -157,9 +133,6 @@ final class ArraySearchHelperTest extends TestCase
 		self::assertNull($this->helper->search('a.b.c', $array));
 	}
 
-	/**
-	 * Test searching when an intermediate value is not an array returns null.
-	 */
 	#[Test]
 	public function testSearchWhenIntermediateIsNotArray(): void
 	{
@@ -174,9 +147,6 @@ final class ArraySearchHelperTest extends TestCase
 		self::assertSame('value', $this->helper->search('b.c', $array));
 	}
 
-	/**
-	 * Test searching with numeric string keys.
-	 */
 	#[Test]
 	public function testSearchWithNumericKeys(): void
 	{

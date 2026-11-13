@@ -14,18 +14,20 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Container\Definitions;
 
 use Monolog\Formatter\JsonFormatter;
-use Monolog\{Handler\RotatingFileHandler, Level, Logger};
+use Monolog\Handler\RotatingFileHandler;
+use Monolog\{Level, Logger};
 use Psr\Log\LoggerInterface;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
 use Webify\Base\Infrastructure\Environment\Environment;
 
 use function DI\factory;
 use function is_string;
 
 /**
- * The logging definitions: a JSON-on-disk PSR-3 logger whose verbosity is
- * determined by the environment's debug flag.
+ * The logging definitions: a logger that writes one JSON line per entry to a
+ * file. It records everything when debug mode is on, and only warnings
+ * otherwise.
  */
 final class LoggingDefinitions implements DefinitionsInterface
 {
@@ -44,9 +46,9 @@ final class LoggingDefinitions implements DefinitionsInterface
 					);
 					$handler->setFormatter(new JsonFormatter());
 
-					// The channel is a cosmetic label the container factory cannot
-					// fail over, so a configured `id` of the wrong type falls back
-					// to the conventional name rather than throwing.
+					// The name written beside every entry. It is only a label, so a
+					// setting of the wrong type falls back to the usual name
+					// instead of stopping the application.
 					$id = $config->get('id');
 
 					return new Logger(is_string($id) ? $id : 'app')->pushHandler($handler);

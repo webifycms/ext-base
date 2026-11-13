@@ -16,14 +16,14 @@ namespace Webify\Base\Infrastructure\Container\Definitions;
 use League\Event\EventDispatcher;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Webify\Base\Domain\Event\DomainEventPublisherInterface;
-use Webify\Base\Infrastructure\Contract\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
 use Webify\Base\Infrastructure\Event\LeagueDomainEventPublisher;
 
 use function DI\{create, get};
 
 /**
- * The eventing definitions: the PSR-14 dispatcher and the domain event
- * publisher that bridges the domain contract to the League dispatcher.
+ * The event definitions: the dispatcher that delivers events, and the publisher
+ * that hands events over to it.
  */
 final class EventDefinitions implements DefinitionsInterface
 {

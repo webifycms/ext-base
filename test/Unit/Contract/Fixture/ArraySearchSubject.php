@@ -16,11 +16,12 @@ namespace Webify\Base\Test\Unit\Contract\Fixture;
 use Webify\Base\Contract\ArraySearchHelper;
 
 /**
- * A subject carrying the trait under test.
+ * A small class the tests use to carry the piece of shared code being checked.
  *
- * The trait is exercised through a named class rather than an anonymous one
- * because the subject has to be typed: a property holding an anonymous class
- * instance can only be `mixed`, and `mixed` is exactly what cannot be called.
+ * The shared code is used through a named class rather than an anonymous one
+ * because the tests have to hold it in a typed property: a property holding an
+ * anonymous class can only be `mixed`, and `mixed` is exactly what cannot be
+ * called.
  *
  * @internal
  */

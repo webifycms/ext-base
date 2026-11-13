@@ -61,17 +61,17 @@
     "optimize-autoloader": true,
     "scripts": {
         "analyse": [
-            "phpstan"
+            "phpstan analyse -c tools/phpstan.dist.neon"
         ],
         "sniff": [
-            "php-cs-fixer fix --show-progress=dots --diff --dry-run"
+            "php-cs-fixer fix --config=tools/.php-cs-fixer.dist.php --show-progress=dots --diff --dry-run"
         ],
         "test": [
-            "phpunit test"
+            "phpunit -c tools/phpunit.dist.xml test"
         ],
         "code-check": ["@analyse", "@sniff"],
         "code-format": [
-            "php-cs-fixer fix --show-progress=dots"
+            "php-cs-fixer fix --config=tools/.php-cs-fixer.dist.php --show-progress=dots"
         ]
     }
 }

@@ -14,12 +14,12 @@ declare(strict_types=1);
 namespace Webify\Base\Test\Unit\Contract\Collection\Fixture;
 
 /**
- * Item interface.
+ * The shape of a thing a collection is allowed to hold.
  */
 interface ItemInterface
 {
 	/**
-	 * Get the value.
+	 * The value this thing carries.
 	 */
 	public function getValue(): string;
 }

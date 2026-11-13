@@ -17,8 +17,8 @@ use Psr\Container\ContainerInterface;
 use Webify\Base\Application\Service\ConfigInterface;
 use Webify\Base\Infrastructure\Contract\Bootstrap\BootstrapperInterface;
 use Webify\Base\Infrastructure\Contract\Container\BuilderInterface;
-use Webify\Base\Infrastructure\Contract\Kernel\{ConsoleKernelInterface, HttpKernelInterface};
-use Webify\Base\Infrastructure\Contract\Provider\ServiceProviderInterface;
+use Webify\Base\Infrastructure\Contract\Kernel\{ConsoleInterface, HttpInterface};
+use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Exception\ApplicationException;
 
@@ -49,7 +49,7 @@ final class Application
 	private array $bootstrappers = [];
 
 	/**
-	 * @var list<ServiceProviderInterface> the application service providers
+	 * @var list<ServiceInterface> the application service providers
 	 */
 	private array $providers = [];
 
@@ -93,7 +93,7 @@ final class Application
 	/**
 	 * Adds a provider of services, which has to happen before the application is started.
 	 */
-	public function registerProvider(ServiceProviderInterface $provider): void
+	public function registerProvider(ServiceInterface $provider): void
 	{
 		$this->providers[] = $provider;
 	}
@@ -109,7 +109,7 @@ final class Application
 	/**
 	 * The providers of services the application knows about.
 	 *
-	 * @return list<ServiceProviderInterface>
+	 * @return list<ServiceInterface>
 	 */
 	public function getProviders(): array
 	{
@@ -179,12 +179,12 @@ final class Application
 	 *
 	 * @throws ApplicationException when the entry holds something that is not an HTTP kernel
 	 */
-	private function httpKernel(): HttpKernelInterface
+	private function httpKernel(): HttpInterface
 	{
-		$kernel = $this->container->get(HttpKernelInterface::class);
+		$kernel = $this->container->get(HttpInterface::class);
 
-		if (!$kernel instanceof HttpKernelInterface) {
-			throw ApplicationException::invalidKernel('httpKernel', HttpKernelInterface::class);
+		if (!$kernel instanceof HttpInterface) {
+			throw ApplicationException::invalidKernel(HttpInterface::class, HttpInterface::class);
 		}
 
 		return $kernel;
@@ -195,12 +195,12 @@ final class Application
 	 *
 	 * @throws ApplicationException when the entry holds something that is not a console kernel
 	 */
-	private function consoleKernel(): ConsoleKernelInterface
+	private function consoleKernel(): ConsoleInterface
 	{
-		$kernel = $this->container->get(ConsoleKernelInterface::class);
+		$kernel = $this->container->get(ConsoleInterface::class);
 
-		if (!$kernel instanceof ConsoleKernelInterface) {
-			throw ApplicationException::invalidKernel('consoleKernel', ConsoleKernelInterface::class);
+		if (!$kernel instanceof ConsoleInterface) {
+			throw ApplicationException::invalidKernel(ConsoleInterface::class, ConsoleInterface::class);
 		}
 
 		return $kernel;

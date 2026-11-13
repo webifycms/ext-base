@@ -13,13 +13,15 @@ declare(strict_types=1);
 
 namespace Webify\Base\Test\Unit\Infrastructure\Service;
 
-use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test, UsesClass};
+use PHPUnit\Framework\Attributes\{CoversClass, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use stdClass;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\{BootstrapServiceProviderInterface, HttpKernelInterface, ServiceProviderInterface};
-use Webify\Base\Infrastructure\Contract\ContainerBuilderInterface;
+use Webify\Base\Infrastructure\Contract\Bootstrap\BootstrapperInterface;
+use Webify\Base\Infrastructure\Contract\Container\BuilderInterface;
+use Webify\Base\Infrastructure\Contract\Kernel\HttpInterface;
+use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 use Webify\Base\Infrastructure\Environment\{Environment, Type};
 use Webify\Base\Infrastructure\Exception\ApplicationException;
 use Webify\Base\Infrastructure\Service\{Application, Config};
@@ -30,14 +32,6 @@ use Webify\Base\Infrastructure\Service\{Application, Config};
  * @internal
  */
 #[CoversClass(Application::class)]
-#[CoversMethod(Application::class, '__construct')]
-#[CoversMethod(Application::class, 'registerProvider')]
-#[CoversMethod(Application::class, 'getContainer')]
-#[CoversMethod(Application::class, 'getProviders')]
-#[CoversMethod(Application::class, 'getConfig')]
-#[CoversMethod(Application::class, 'getEnvironment')]
-#[CoversMethod(Application::class, 'bootstrap')]
-#[CoversMethod(Application::class, 'run')]
 #[UsesClass(ApplicationException::class)]
 #[UsesClass(Config::class)]
 #[UsesClass(Environment::class)]
@@ -167,7 +161,7 @@ final class ApplicationTest extends TestCase
 		$environment = $this->createDevelopmentEnvironment();
 		$application = new Application($config, $environment);
 
-		$provider = self::createStub(ServiceProviderInterface::class);
+		$provider = self::createStub(ServiceInterface::class);
 		$application->registerProvider($provider);
 
 		self::assertCount(1, $application->getProviders());
@@ -183,9 +177,9 @@ final class ApplicationTest extends TestCase
 		$config      = $this->createTestConfig();
 		$environment = $this->createDevelopmentEnvironment();
 		$application = new Application($config, $environment);
+		$provider1   = self::createStub(ServiceInterface::class);
+		$provider2   = self::createStub(ServiceInterface::class);
 
-		$provider1 = self::createStub(ServiceProviderInterface::class);
-		$provider2 = self::createStub(BootstrapServiceProviderInterface::class);
 		$application->registerProvider($provider1);
 		$application->registerProvider($provider2);
 
@@ -198,40 +192,40 @@ final class ApplicationTest extends TestCase
 	#[Test]
 	public function testBootstrapBuildsContainer(): void
 	{
-		$config      = $this->createTestConfig();
-		$environment = $this->createDevelopmentEnvironment();
-		$application = new Application($config, $environment);
-
+		$config           = $this->createTestConfig();
+		$environment      = $this->createDevelopmentEnvironment();
+		$application      = new Application($config, $environment);
 		$container        = self::createStub(ContainerInterface::class);
-		$containerBuilder = $this->createMock(ContainerBuilderInterface::class);
-		$containerBuilder->expects(self::once())->method('build')->with($application)->willReturn($container);
+		$containerBuilder = $this->createMock(BuilderInterface::class);
 
+		$containerBuilder->expects(self::once())->method('build')->with($application)->willReturn($container);
 		$application->bootstrap($containerBuilder);
 
 		self::assertSame($container, $application->getContainer());
 	}
 
 	/**
-	 * Test that bootstrap calls the bootstrap method on BootstrapServiceProviderInterface providers.
+	 * Test that bootstrap calls the bootstrap method on BootstrapInterface providers.
 	 */
 	#[Test]
 	public function testBootstrapCallsBootstrapOnBootstrapProviders(): void
 	{
-		$config      = $this->createTestConfig();
-		$environment = $this->createDevelopmentEnvironment();
-		$application = new Application($config, $environment);
+		$config            = $this->createTestConfig();
+		$environment       = $this->createDevelopmentEnvironment();
+		$application       = new Application($config, $environment);
+		$bootstrapProvider = $this->createMock(BootstrapperInterface::class);
 
-		$bootstrapProvider = $this->createMock(BootstrapServiceProviderInterface::class);
 		$bootstrapProvider->expects(self::once())->method('bootstrap');
-		$application->registerProvider($bootstrapProvider);
+		$application->registerBootstrapper($bootstrapProvider);
 
-		$regularProvider = self::createStub(ServiceProviderInterface::class);
+		$regularProvider = self::createStub(ServiceInterface::class);
+
 		$application->registerProvider($regularProvider);
 
 		$container        = self::createStub(ContainerInterface::class);
-		$containerBuilder = $this->createMock(ContainerBuilderInterface::class);
-		$containerBuilder->expects(self::once())->method('build')->with($application)->willReturn($container);
+		$containerBuilder = $this->createMock(BuilderInterface::class);
 
+		$containerBuilder->expects(self::once())->method('build')->with($application)->willReturn($container);
 		$application->bootstrap($containerBuilder);
 	}
 
@@ -244,16 +238,21 @@ final class ApplicationTest extends TestCase
 		$config      = $this->createTestConfig();
 		$environment = $this->createDevelopmentEnvironment();
 		$application = new Application($config, $environment);
+		$httpKernel  = $this->createMock(HttpInterface::class);
 
-		$httpKernel = $this->createMock(HttpKernelInterface::class);
 		$httpKernel->expects(self::once())->method('handle');
 
 		$container = $this->createMock(ContainerInterface::class);
-		$container->expects(self::once())->method('get')->with('httpKernel')->willReturn($httpKernel);
 
-		$containerBuilder = $this->createMock(ContainerBuilderInterface::class);
+		$container->expects(self::once())
+			->method('get')
+			->with(HttpInterface::class)
+			->willReturn($httpKernel)
+		;
+
+		$containerBuilder = $this->createMock(BuilderInterface::class);
+
 		$containerBuilder->expects(self::once())->method('build')->with($application)->willReturn($container);
-
 		$application->bootstrap($containerBuilder);
 		$application->run();
 	}
@@ -273,13 +272,13 @@ final class ApplicationTest extends TestCase
 		$application = new Application($config, $environment);
 
 		$container = $this->createMock(ContainerInterface::class);
-		$container->expects(self::once())->method('get')->with('httpKernel')->willReturn(new stdClass());
+		$container->expects(self::once())->method('get')->with(HttpInterface::class)->willReturn(new stdClass());
 
-		$containerBuilder = $this->createMock(ContainerBuilderInterface::class);
+		$containerBuilder = $this->createMock(BuilderInterface::class);
 		$containerBuilder->expects(self::once())->method('build')->with($application)->willReturn($container);
 
 		$this->expectException(ApplicationException::class);
-		$this->expectExceptionMessageIsOrContains('Container entry "httpKernel" is not a');
+		$this->expectExceptionMessageIsOrContains('Container entry "' . HttpInterface::class . '" is not a');
 
 		$application->bootstrap($containerBuilder);
 		$application->run();

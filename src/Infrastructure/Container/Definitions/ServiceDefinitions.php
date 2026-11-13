@@ -15,26 +15,26 @@ namespace Webify\Base\Infrastructure\Container\Definitions;
 
 use Symfony\Component\Filesystem\Filesystem;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\{
-	AssetsPipelineInterface,
-	AssetsPublisherInterface,
-	AssetsScopeInterface,
-	CurrentUrlInterface,
-	DefinitionsInterface,
-	TemplateRendererInterface,
-	UrlGeneratorInterface,
-	ViewInterface,
+use Webify\Base\Infrastructure\Contract\Assets\{
+	ImportMapInterface,
+	OwnerRegistryInterface,
+	PipelineInterface,
+	PublisherInterface,
 };
-use Webify\Base\Infrastructure\Service\{
-	AssetsPublisher,
-	AssetsScope,
-	View,
-};
+use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\Extension\ExtensionRegistryInterface;
+use Webify\Base\Infrastructure\Contract\Template\{RendererInterface, ResolverInterface as TemplateResolverInterface};
+use Webify\Base\Infrastructure\Contract\Theme\ResolverInterface as ThemeResolverInterface;
+use Webify\Base\Infrastructure\Contract\Url\{CurrentInterface, GeneratorInterface};
+use Webify\Base\Infrastructure\Contract\View\ViewInterface;
+use Webify\Base\Infrastructure\Service\Assets\{ImportMap, NativeModulePipeline, OwnerRegistry, Publisher};
+use Webify\Base\Infrastructure\Service\Template\Resolver as TemplateResolver;
+use Webify\Base\Infrastructure\Service\View\View;
 
 use function DI\{autowire, get};
 
 /**
- * Theme related definitions.
+ * The definitions for themes, templates and assets.
  */
 final class ServiceDefinitions implements DefinitionsInterface
 {
@@ -44,16 +44,33 @@ final class ServiceDefinitions implements DefinitionsInterface
 	public static function getDefinitions(): array
 	{
 		return [
-			AssetsPublisherInterface::class => autowire(AssetsPublisher::class)
-				->constructor(get(ConfigInterface::class), get(Filesystem::class)),
-			AssetsScopeInterface::class     => autowire(AssetsScope::class),
-			ViewInterface::class            => autowire(View::class)
+			ImportMapInterface::class                           => autowire(ImportMap::class)
 				->constructor(
-					get(UrlGeneratorInterface::class),
-					get(AssetsPipelineInterface::class),
-					get(TemplateRendererInterface::class),
-					get(AssetsScopeInterface::class),
-					get(CurrentUrlInterface::class)
+					get(OwnerRegistryInterface::class),
+					get(PipelineInterface::class)
+				),
+			OwnerRegistryInterface::class                       => autowire(OwnerRegistry::class)
+				->constructor(
+					get(ThemeResolverInterface::class),
+					get(ExtensionRegistryInterface::class)
+				),
+			PublisherInterface::class                           => autowire(Publisher::class)
+				->constructor(get(ConfigInterface::class), get(Filesystem::class)),
+			PipelineInterface::class                            => autowire(NativeModulePipeline::class),
+			TemplateResolverInterface::class                    => autowire(TemplateResolver::class)
+				->constructor(
+					get(ConfigInterface::class),
+					get(ThemeResolverInterface::class),
+					get(ExtensionRegistryInterface::class)
+				),
+			ViewInterface::class                                => autowire(View::class)
+				->constructor(
+					get(GeneratorInterface::class),
+					get(PipelineInterface::class),
+					get(RendererInterface::class),
+					get(OwnerRegistryInterface::class),
+					get(ImportMapInterface::class),
+					get(CurrentInterface::class)
 				),
 		];
 	}

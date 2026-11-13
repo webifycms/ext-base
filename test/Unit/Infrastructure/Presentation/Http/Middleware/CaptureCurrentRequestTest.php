@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use Psr\Http\Server\RequestHandlerInterface;
 use Webify\Base\Infrastructure\Presentation\Http\Middleware\CaptureCurrentRequest;
-use Webify\Base\Infrastructure\Service\CurrentRequest;
+use Webify\Base\Infrastructure\Service\Http\CurrentRequest;
 
 /**
  * CaptureCurrentRequestTest tests the functionality of the CaptureCurrentRequest middleware.

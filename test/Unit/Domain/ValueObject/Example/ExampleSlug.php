@@ -17,7 +17,10 @@ use InvalidArgumentException;
 use Webify\Base\Domain\ValueObject\Slug;
 
 /**
- * ExampleSlug is a concrete implementation of the Slug value object for testing purposes.
+ * A short name for the tests to use.
+ *
+ * The real class leaves the wording of the error to the subclass, so this one
+ * supplies its own.
  */
 final readonly class ExampleSlug extends Slug
 {

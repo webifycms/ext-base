@@ -19,7 +19,7 @@ use Webify\Base\Contract\Translation\ExceptionTranslation;
 use Webify\Base\Domain\Exception\InvalidUlidException;
 
 /**
- * InvalidUlidExceptionTest tests the functionality of the InvalidUlidException class.
+ * Checks the error raised when a value is not a record identifier.
  *
  * @internal
  */
@@ -28,9 +28,6 @@ use Webify\Base\Domain\Exception\InvalidUlidException;
 #[UsesClass(ExceptionTranslation::class)]
 final class InvalidUlidExceptionTest extends TestCase
 {
-	/**
-	 * Test the forInvalidUlid factory method creates an exception with the correct message.
-	 */
 	#[Test]
 	public function testForInvalidUlid(): void
 	{

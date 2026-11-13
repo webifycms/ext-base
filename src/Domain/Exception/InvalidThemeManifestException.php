@@ -18,12 +18,14 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Thrown when an invalid theme manifest is encountered.
+ * Thrown when the file a theme keeps about itself is incomplete, or points at a
+ * templates folder that is not there.
  */
 final class InvalidThemeManifestException extends InvalidArgumentException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * The exception is only built through the `for…()` methods below, so that it
+	 * always carries the wording the message needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -36,7 +38,7 @@ final class InvalidThemeManifestException extends InvalidArgumentException imple
 	}
 
 	/**
-	 * Factory method to create an exception for an empty theme name.
+	 * Builds the exception for a theme that does not say what it is called.
 	 */
 	public static function forEmptyName(): InvalidThemeManifestException
 	{
@@ -50,7 +52,7 @@ final class InvalidThemeManifestException extends InvalidArgumentException imple
 	}
 
 	/**
-	 * Factory method to create an exception for an empty theme version.
+	 * Builds the exception for a theme that does not say which version it is.
 	 */
 	public static function forEmptyVersion(): InvalidThemeManifestException
 	{
@@ -64,7 +66,8 @@ final class InvalidThemeManifestException extends InvalidArgumentException imple
 	}
 
 	/**
-	 * Factory method to create an exception for an invalid template path is given.
+	 * Builds the exception for a templates folder that is not there, naming the
+	 * path that was given.
 	 */
 	public static function forInvalidTemplatePath(string $path): InvalidThemeManifestException
 	{

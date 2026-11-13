@@ -18,14 +18,13 @@ use Iterator;
 use Webify\Base\Contract\Exception\{InvalidCollectionIndexException, InvalidCollectionItemTypeException};
 
 /**
- * Base type-safe collection class.
+ * A list of objects that only accepts one kind of item.
  *
- * Concrete collections must implement {@see type()} to declare
- * the fully-qualified class/interface name every item must satisfy.
- * All items are validated on insertion, so the collection is always
- * in a consistent state.
+ * A subclass names the kind of item it holds by implementing {@see type()}.
+ * Every item is checked against that name when it is added, so the list can
+ * never hold something it was not meant to hold.
  *
- * Example concrete collection:
+ * Example of a subclass:
  *
  *   final class SampleCollection extends Collection
  *   {
@@ -44,20 +43,23 @@ use Webify\Base\Contract\Exception\{InvalidCollectionIndexException, InvalidColl
 abstract class Collection implements Countable, Iterator
 {
 	/**
-	 * Internal array holding the collection items.
+	 * The items in the list, in the order they were added.
 	 *
 	 * @var array<int, T>
 	 */
 	private array $items = [];
 
 	/**
-	 * Internal iteration position for the Iterator interface.
+	 * How far through the list the current walk has got. This is what lets the
+	 * collection be used in a foreach loop.
 	 */
 	private int $position = 0;
 
 	/**
-	 * Creates a new collection pre-populated with the given items.
-	 * Each item is validated against {@see type()} before being added.
+	 * Builds a collection from a plain array.
+	 *
+	 * Each item is checked against the kind of item this collection accepts,
+	 * so a wrong one is refused straight away.
 	 *
 	 * @param array<int, T> $items
 	 */
@@ -74,8 +76,9 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Returns a new collection with the given item appended.
-	 * The original collection is not modified.
+	 * Returns a copy of the collection with one more item at the end.
+	 *
+	 * The collection it was called on is left as it was.
 	 *
 	 * @param T $item
 	 */
@@ -88,8 +91,10 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Returns a NEW collection with all items matching the predicate removed.
-	 * The original collection is not modified.
+	 * Returns a copy of the collection with every item the test rejects taken
+	 * out.
+	 *
+	 * The collection it was called on is left as it was.
 	 *
 	 * @param callable(T): bool $callable
 	 */
@@ -103,7 +108,7 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Returns true if the collection contains at least one item matching the predicate.
+	 * Tells whether at least one item in the collection passes the test.
 	 *
 	 * @param callable(T): bool $callable
 	 */
@@ -119,7 +124,7 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Returns the first item matching the predicate, or null if none matches.
+	 * Returns the first item that passes the test, or null when no item does.
 	 *
 	 * @param callable(T): bool $callable
 	 *
@@ -131,7 +136,10 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Returns the item at the given zero-based index.
+	 * Returns the item at the given position, counting from zero.
+	 *
+	 * Reading a position that is not in the list is an error, so it stops and
+	 * reports the problem rather than quietly returning nothing.
 	 *
 	 * @return T
 	 *
@@ -147,7 +155,7 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Returns all items as a plain array.
+	 * Returns the items as a plain array, in the order they were added.
 	 *
 	 * @return array<int, T>
 	 */
@@ -156,17 +164,13 @@ abstract class Collection implements Countable, Iterator
 		return $this->items;
 	}
 
-	/**
-	 * Returns true if the collection has no items.
-	 */
 	final public function isEmpty(): bool
 	{
 		return [] === $this->items;
 	}
 
 	/**
-	 * Applies a predicate to each item and returns a new collection containing
-	 * only the items for which the predicate returns true.
+	 * Returns a new collection holding only the items that pass the test.
 	 *
 	 * @param callable(T): bool $callable
 	 */
@@ -180,8 +184,11 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Applies a callback to every item and returns the resulting plain array.
-	 * Returns array<int, mixed> because the mapped type may differ from T.
+	 * Runs the given function on every item and returns the results as a plain
+	 * array.
+	 *
+	 * The results may be of a different kind than the items, which is why the
+	 * returned array is not typed as the items.
 	 *
 	 * @param callable(T): mixed $callback
 	 *
@@ -193,7 +200,8 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Reduces the collection to a single value.
+	 * Folds the items into a single value by running the given function over
+	 * them one after another.
 	 *
 	 * @param callable(mixed, T): mixed $callback
 	 */
@@ -203,8 +211,8 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Returns a new collection merging this one with another collection of the
-	 * same concrete types.
+	 * Returns a new collection holding the items of this collection followed by
+	 * the items of the other one.
 	 *
 	 * @param static $other
 	 */
@@ -214,7 +222,7 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Returns the total count of the items in the collection.
+	 * Returns how many items the collection holds.
 	 */
 	final public function count(): int
 	{
@@ -222,7 +230,7 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Returns the current item in the iteration.
+	 * Returns the item the walk is currently on.
 	 *
 	 * @return T
 	 */
@@ -232,7 +240,8 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Returns the current zero-based index in the iteration.
+	 * Returns the position of the item the walk is currently on, counting from
+	 * zero.
 	 */
 	final public function key(): int
 	{
@@ -240,7 +249,7 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Advances the internal pointer to the next item in the iteration.
+	 * Moves the walk on to the next item.
 	 */
 	final public function next(): void
 	{
@@ -248,7 +257,7 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Resets the internal pointer to the beginning of the collection.
+	 * Moves the walk back to the first item.
 	 */
 	final public function rewind(): void
 	{
@@ -256,7 +265,7 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Checks if the current position is valid in the iteration.
+	 * Tells whether the walk is still on an item, or has run past the end.
 	 */
 	final public function valid(): bool
 	{
@@ -264,16 +273,21 @@ abstract class Collection implements Countable, Iterator
 	}
 
 	/**
-	 * Returns the fully qualified class or interface name that every item in
-	 * this collection must be an instance of.
+	 * Returns the name of the class or interface that every item in this
+	 * collection must be.
+	 *
+	 * A subclass has to provide this; it is what makes the collection accept
+	 * one kind of item only.
 	 *
 	 * @return class-string<T>
 	 */
 	abstract protected function type(): string;
 
 	/**
-	 * Validates and appends a single item to the internal array.
-	 * Internal mutation is used only during construction and cloning.
+	 * Checks the item against the accepted kind and, if it fits, adds it to the
+	 * end of the list.
+	 *
+	 * Only building a collection and copying one change the list in place.
 	 *
 	 * @param T $item
 	 *

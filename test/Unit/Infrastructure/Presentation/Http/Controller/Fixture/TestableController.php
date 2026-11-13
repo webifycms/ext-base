@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Webify\Base\Test\Unit\Infrastructure\Presentation\Http\Controller\Fixture;
 
 use Psr\Http\Message\ResponseInterface;
-use Webify\Base\Infrastructure\Contract\Layout;
+use Webify\Base\Infrastructure\Contract\Template\Layout;
 use Webify\Base\Infrastructure\Presentation\Http\Controller\Controller;
 
 /**
@@ -30,8 +30,11 @@ final readonly class TestableController extends Controller
 	 * @param array<string, mixed> $data     the data to pass to the template
 	 * @param Layout|string        $layout   how the view is wrapped; defaults to the active theme's layout
 	 */
-	public function renderDocument(string $template, array $data = [], Layout|string $layout = Layout::Theme): ResponseInterface
-	{
+	public function renderDocument(
+		string $template,
+		array $data = [],
+		Layout|string $layout = Layout::Theme
+	): ResponseInterface {
 		return $this->render($template, $data, $layout);
 	}
 

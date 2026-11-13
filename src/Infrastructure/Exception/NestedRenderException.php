@@ -16,16 +16,17 @@ namespace Webify\Base\Infrastructure\Exception;
 use RuntimeException;
 use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
-use Webify\Base\Infrastructure\Contract\ViewInterface;
+use Webify\Base\Infrastructure\Contract\View\ViewInterface;
 
 /**
- * Exception thrown when a template asks for a whole document while one is already
- * being rendered.
+ * Raised when a template asks for a whole page while one is already being
+ * built.
  */
 final class NestedRenderException extends RuntimeException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * Private so that every instance is made by one of the factory methods
+	 * below, which attach the translation key the error page needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -38,8 +39,12 @@ final class NestedRenderException extends RuntimeException implements Translatab
 	}
 
 	/**
-	 * Factory method for when {@see ViewInterface::render()}
-	 * is called from inside a template that is itself being rendered.
+	 * A template asked for a whole page while one was already being built.
+	 *
+	 * {@see ViewInterface::render()} is meant for controllers. A template
+	 * composes other markup with {@see ViewInterface::partial()}, which never
+	 * wraps its result in a layout, so it cannot put one document inside
+	 * another.
 	 */
 	public static function reentrantRender(string $template): self
 	{

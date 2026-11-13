@@ -20,7 +20,7 @@ use Webify\Base\Contract\Translation\ExceptionTranslation;
 use Webify\Base\Domain\Exception\DateTimeException;
 
 /**
- * DateTimeExceptionTest tests the functionality of the DateTimeException class.
+ * Checks the errors raised when a date, a time or a time zone cannot be read.
  *
  * @internal
  */
@@ -31,9 +31,6 @@ use Webify\Base\Domain\Exception\DateTimeException;
 #[UsesClass(ExceptionTranslation::class)]
 final class DateTimeExceptionTest extends TestCase
 {
-	/**
-	 * Test the forDefault factory method creates an exception with the default message.
-	 */
 	#[Test]
 	public function testForDefault(): void
 	{
@@ -45,9 +42,6 @@ final class DateTimeExceptionTest extends TestCase
 		self::assertSame('default', $exception->translation->key);
 	}
 
-	/**
-	 * Test the forInvalidDatetime factory method with an invalid datetime string.
-	 */
 	#[Test]
 	public function testForInvalidDatetime(): void
 	{
@@ -63,9 +57,6 @@ final class DateTimeExceptionTest extends TestCase
 		self::assertSame(['value' => 'not-a-date'], $exception->translation->params);
 	}
 
-	/**
-	 * Test the forInvalidTimezone factory method with an invalid timezone string.
-	 */
 	#[Test]
 	public function testForInvalidTimezone(): void
 	{
@@ -81,9 +72,6 @@ final class DateTimeExceptionTest extends TestCase
 		self::assertSame(['value' => 'Invalid/Timezone'], $exception->translation->params);
 	}
 
-	/**
-	 * Test the forDefault factory method with a previous exception.
-	 */
 	#[Test]
 	public function testForDefaultWithPreviousException(): void
 	{
@@ -93,9 +81,6 @@ final class DateTimeExceptionTest extends TestCase
 		self::assertSame($previous, $exception->getPrevious());
 	}
 
-	/**
-	 * Test the forInvalidDatetime factory method with a custom exception code.
-	 */
 	#[Test]
 	public function testForInvalidDatetimeWithCode(): void
 	{

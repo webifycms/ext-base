@@ -19,7 +19,7 @@ use Webify\Base\Contract\Exception\InvalidCollectionIndexException;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * InvalidCollectionIndexExceptionTest tests the functionality of the InvalidCollectionIndexException class.
+ * Checks the error raised when a position that is not in a collection is read.
  *
  * @internal
  */
@@ -28,9 +28,6 @@ use Webify\Base\Contract\Translation\ExceptionTranslation;
 #[UsesClass(ExceptionTranslation::class)]
 final class InvalidCollectionIndexExceptionTest extends TestCase
 {
-	/**
-	 * Test the forMissingIndex factory method creates an exception with the correct message.
-	 */
 	#[Test]
 	public function testForMissingIndex(): void
 	{

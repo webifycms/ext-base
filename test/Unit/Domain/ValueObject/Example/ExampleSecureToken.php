@@ -17,9 +17,10 @@ use InvalidArgumentException;
 use Webify\Base\Domain\ValueObject\SecureToken;
 
 /**
- * ExampleSecureToken is a concrete implementation of the SecureToken for testing purposes.
+ * A secret string for the tests to use.
  *
- * It provides a simple implementation of the throwException method required by the abstract class.
+ * The real class leaves the wording of the error to the subclass, so this one
+ * supplies its own.
  *
  * @internal
  */

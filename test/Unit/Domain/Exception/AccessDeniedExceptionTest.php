@@ -19,7 +19,7 @@ use Webify\Base\Contract\Translation\ExceptionTranslation;
 use Webify\Base\Domain\Exception\AccessDeniedException;
 
 /**
- * AccessDeniedExceptionTest tests the functionality of the AccessDeniedException class.
+ * Checks the error raised when someone is refused the thing they asked to do.
  *
  * @internal
  */
@@ -28,9 +28,6 @@ use Webify\Base\Domain\Exception\AccessDeniedException;
 #[UsesClass(ExceptionTranslation::class)]
 final class AccessDeniedExceptionTest extends TestCase
 {
-	/**
-	 * Test the deniedFor factory method creates an exception with the correct message.
-	 */
 	#[Test]
 	public function testDeniedFor(): void
 	{
@@ -43,7 +40,6 @@ final class AccessDeniedExceptionTest extends TestCase
 		);
 		self::assertSame('base.authorization', $exception->translation->group);
 		self::assertSame('access_denied', $exception->translation->key);
-
 		self::assertSame(
 			[
 				'action'     => 'read',

@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Webify\Base\Domain\Event\DomainEventPublisherInterface;
 use Webify\Base\Infrastructure\Container\Definitions\EventDefinitions;
-use Webify\Base\Infrastructure\Contract\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
 
 /**
  * EventDefinitionsTest tests the eventing definitions group.

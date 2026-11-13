@@ -14,19 +14,19 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\ValueObject;
 
 /**
- * ResourcePath value object base class.
+ * Where a record sits inside the site, written as a path such as `blog/my-post`.
  *
- * Represents the public-facing address of a domain resource as a path segment —
- * deliberately independent of scheme, host, or route prefix. The domain only knows
- * "where a resource lives within the site's structure"; Infrastructure is
- * responsible for turning this into an absolute URL.
+ * The path is made of lowercase words joined by single hyphens and separated
+ * by single slashes. It deliberately carries no host name and no leading
+ * slash, so the same path can be dropped into any address, and the part that
+ * turns it into a full address is decided in one place further out.
  *
  * @phpstan-consistent-constructor
  */
 abstract readonly class ResourcePath
 {
 	/**
-	 * Resource path pattern format:
+	 * The pattern a resource path has to match:
 	 * - Must be lowercase.
 	 * - Segments separated by a single forward slash.
 	 * - Each segment contains only letters, numbers, and hyphens (same rules as Slug).
@@ -36,7 +36,8 @@ abstract readonly class ResourcePath
 	private const string FORMAT = '/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/';
 
 	/**
-	 * The protected constructor enforces the use of factory methods to initiate this object.
+	 * The path is only built through the factory method, so that every path
+	 * goes through the same check.
 	 */
 	protected function __construct(
 		private string $value
@@ -46,25 +47,16 @@ abstract readonly class ResourcePath
 		}
 	}
 
-	/**
-	 * Converts the object to its string representation.
-	 */
 	public function __toString(): string
 	{
 		return $this->value;
 	}
 
-	/**
-	 * Factory method to create a canonical path value object from a string.
-	 */
 	public static function fromString(string $value): static
 	{
 		return new static($value);
 	}
 
-	/**
-	 * Converts the object to its native string representation.
-	 */
 	public function toNative(): string
 	{
 		return $this->value;
@@ -91,7 +83,7 @@ abstract readonly class ResourcePath
 	}
 
 	/**
-	 * Compares the current object with another instance for equality.
+	 * Tells whether the two paths are the same.
 	 *
 	 * @param ResourcePath $other the instance to compare with the current object
 	 *
@@ -103,12 +95,12 @@ abstract readonly class ResourcePath
 	}
 
 	/**
-	 * Throws an exception as part of the implementation detail in derived classes.
+	 * Raises the error the subclass chose for a path that breaks the rule.
 	 */
 	abstract protected function throwException(string $value): never;
 
 	/**
-	 * Validates the value against the predefined format pattern.
+	 * Tells whether the value matches the pattern a resource path has to follow.
 	 */
 	private function isValid(): bool
 	{

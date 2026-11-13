@@ -17,9 +17,10 @@ use InvalidArgumentException;
 use Webify\Base\Domain\ValueObject\AggregateId;
 
 /**
- * ExampleAggregateId is a concrete implementation of the AggregateId for testing purposes.
+ * A record identifier for the tests to use.
  *
- * It provides a simple implementation of the throwException method required by the abstract class.
+ * The real class leaves the wording of the error to the subclass, so this one
+ * supplies its own.
  *
  * @internal
  */

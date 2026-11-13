@@ -19,17 +19,17 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Exception thrown when a request or a route name cannot be matched.
+ * Raised when a request matches no route, or a route name is not registered.
  *
- * This is the router-agnostic shape of "not found": implementations of
- * `RouterInterface` translate their own not-found exceptions into it, so the
- * HTTP kernel and the error handler never need to know which router library
- * is in use.
+ * This is the application's "not found" error, whatever routing library sits
+ * underneath: each router turns its own not-found error into this one, so the
+ * HTTP kernel and the error page never have to know which library is in use.
  */
 final class RouteNotFoundException extends RuntimeException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * Private so that every instance is made by one of the factory methods
+	 * below, which attach the translation key the error page needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -44,7 +44,7 @@ final class RouteNotFoundException extends RuntimeException implements Translata
 	}
 
 	/**
-	 * Factory method for when no route matches the dispatched request.
+	 * No route matches the request's method and path.
 	 */
 	public static function unmatchedRequest(?Throwable $previous = null): self
 	{
@@ -59,7 +59,7 @@ final class RouteNotFoundException extends RuntimeException implements Translata
 	}
 
 	/**
-	 * Factory method for when a route name is not registered.
+	 * No route carries that name.
 	 */
 	public static function unknownRouteName(string $name, ?Throwable $previous = null): self
 	{

@@ -14,12 +14,12 @@ declare(strict_types=1);
 namespace Webify\Base\Test\Unit\Infrastructure\Service\Example;
 
 use InvalidArgumentException;
-use Webify\Base\Domain\ValueObject\ResourcePath;
+use Webify\Base\Domain\ValueObject\ResourcePath as DomainResourcePath;
 
 /**
  * ExampleResourcePath is a concrete implementation of the ResourcePath value object for testing purposes.
  */
-final readonly class ExampleResourcePath extends ResourcePath
+final readonly class ResourcePath extends DomainResourcePath
 {
 	/**
 	 * {@inheritDoc}

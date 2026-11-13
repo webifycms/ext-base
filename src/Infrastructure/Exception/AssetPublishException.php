@@ -19,12 +19,13 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Exception thrown for asset publishing errors.
+ * Raised when files cannot be copied into the place they are served from.
  */
 final class AssetPublishException extends RuntimeException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * Private so that every instance is made by one of the factory methods
+	 * below, which attach the translation key the error page needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -39,7 +40,7 @@ final class AssetPublishException extends RuntimeException implements Translatab
 	}
 
 	/**
-	 * Factory method for when the source directory does not exist.
+	 * The folder holding the files to publish does not exist.
 	 */
 	public static function sourceNotFound(string $path): self
 	{
@@ -54,7 +55,7 @@ final class AssetPublishException extends RuntimeException implements Translatab
 	}
 
 	/**
-	 * Factory method for when the target directory cannot be created.
+	 * The folder to publish into cannot be written to.
 	 */
 	public static function targetNotWritable(string $path, ?Throwable $previous = null): self
 	{
@@ -70,7 +71,7 @@ final class AssetPublishException extends RuntimeException implements Translatab
 	}
 
 	/**
-	 * Factory method for when a file copy operation fails.
+	 * A file could not be copied into the place it is served from.
 	 */
 	public static function copyFailed(string $source, string $target, ?Throwable $previous = null): self
 	{

@@ -19,12 +19,13 @@ use Webify\Base\Infrastructure\Exception\ApplicationEnvironmentException;
 use function is_string;
 
 /**
- * Environment represents the current environment of the application.
+ * Which environment the site runs in, and whether debugging is switched on.
  */
 final readonly class Environment
 {
 	/**
-	 * Private constructor to enforce the use of the factory method.
+	 * Private so that the environment is always read from the settings through
+	 * {@see self::prepare()}.
 	 */
 	private function __construct(
 		private Type $type,
@@ -32,16 +33,16 @@ final readonly class Environment
 	) {}
 
 	/**
-	 * Factory method to prepare the environment based on the configurations.
+	 * Reads the environment and the debugging switch from the settings.
 	 *
 	 * @throws ApplicationEnvironmentException if the environment is not defined in the configurations
 	 */
 	public static function prepare(ConfigInterface $config): self
 	{
-		// Absent and present-but-not-a-string are the same outcome: an
-		// installation whose `environment` setting holds anything but a string
-		// has not declared one, and `get()` returning `mixed` means a present
-		// key is no guarantee of a usable value.
+		// A setting that is missing and one that holds something other than
+		// text are the same problem: the site has not said which environment it
+		// runs in. `get()` hands back anything at all, so a key being present
+		// does not mean its value can be used.
 		$environment = $config->has('environment') ? $config->get('environment') : null;
 
 		if (!is_string($environment)) {
@@ -55,7 +56,7 @@ final readonly class Environment
 	}
 
 	/**
-	 * Checks if the environment is production.
+	 * Whether the site is running as production.
 	 */
 	public function isProduction(): bool
 	{
@@ -63,7 +64,7 @@ final readonly class Environment
 	}
 
 	/**
-	 * Checks if the environment is development.
+	 * Whether the site is running as development.
 	 */
 	public function isDevelopment(): bool
 	{
@@ -71,7 +72,7 @@ final readonly class Environment
 	}
 
 	/**
-	 * Checks the application in debug mode.
+	 * Whether debugging is switched on.
 	 */
 	public function isDebugEnabled(): bool
 	{

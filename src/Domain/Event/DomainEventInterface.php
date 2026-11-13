@@ -16,17 +16,21 @@ namespace Webify\Base\Domain\Event;
 use DateTimeImmutable;
 
 /**
- * DomainEventInterface defines the contract for domain events in the system.
+ * A note that something happened, for example that a user was registered.
+ *
+ * Each note says when it happened and what kind of note it is, so that the
+ * parts of the system that care can pick out the ones they understand.
  */
 interface DomainEventInterface
 {
 	/**
-	 * Get the date and time when the event occurred.
+	 * Returns the date and time the event happened.
 	 */
 	public function occurredOn(): DateTimeImmutable;
 
 	/**
-	 * Get the name of the event.
+	 * Returns the name of the event, which is what tells one kind of note from
+	 * another.
 	 */
 	public function eventName(): string;
 }

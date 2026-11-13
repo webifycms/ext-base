@@ -24,7 +24,7 @@ use function is_string;
  * A manifest is considered valid only when it declares both an `id` and a
  * `name`, each a non-empty string. An optional `serviceProvider`, when
  * present, must also be a non-empty string; whether the class exists and
- * implements `ServiceProviderInterface` is checked at resolution time by
+ * implements `ServiceInterface` is checked at resolution time by
  * `Theme`, which must autoload it.
  */
 final class ThemeManifestValidator

@@ -11,10 +11,11 @@
  */
 declare(strict_types=1);
 
-namespace Webify\Base\Infrastructure\Service;
+namespace Webify\Base\Infrastructure\Service\Theme;
 
 use DI\{Container, ContainerBuilder};
-use Webify\Base\Infrastructure\Contract\Theme\{ThemeInterface, ResolverInterface};
+use Webify\Base\Infrastructure\Contract\Theme\{ResolverInterface, ThemeInterface};
+use Webify\Base\Infrastructure\Service\Application;
 
 /**
  * Adds the themes' services to the container.
@@ -28,7 +29,7 @@ use Webify\Base\Infrastructure\Contract\Theme\{ThemeInterface, ResolverInterface
  * the resolver and get the fallback right, instead of taking a single theme
  * directly.
  */
-final readonly class ThemeLoader
+final readonly class Loader
 {
 	public function __construct(
 		private ResolverInterface $resolver
@@ -52,7 +53,7 @@ final readonly class ThemeLoader
 		}
 
 		$builder->addDefinitions([
-			ResolverInterface::class => $this->resolver,
+			ResolverInterface::class      => $this->resolver,
 			ThemeInterface::class         => $active,
 		]);
 	}

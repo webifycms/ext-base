@@ -17,15 +17,18 @@ use Webify\Base\Domain\Contract\Authorization\{AuthorizableResourceInterface, Au
 use Webify\Base\Domain\Exception\AccessDeniedException;
 
 /**
- * AccessGuardInterface defines the contract for authorization guard.
+ * Checks whether a user is allowed to do something, and stops the request when
+ * they are not.
  *
- * Enforces access checks for a given action on a resource by a subject and if violates throws an exception.
+ * Callers do not have to work out for themselves what is allowed: they say
+ * what is being done and to what, and the check either passes or the request
+ * is stopped.
  */
 interface AccessGuardInterface
 {
 	/**
-	 * Checks if the given subject has permission to perform the specified action on the resource
-	 * and throws an `AccessDeniedException` if access is denied.
+	 * Checks whether the subject is allowed to perform the action on the
+	 * resource, and stops the request if they are not.
 	 *
 	 * @param string                        $action   the action being performed
 	 * @param AuthorizableSubjectInterface  $subject  the subject performing the action

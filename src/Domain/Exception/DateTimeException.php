@@ -19,12 +19,13 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Exception thrown when an invalid date and time value is encountered.
+ * Thrown when a date, a time or a time zone cannot be read.
  */
 final class DateTimeException extends InvalidArgumentException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * The exception is only built through the `for…()` methods below, so that it
+	 * always carries the wording the message needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -41,7 +42,8 @@ final class DateTimeException extends InvalidArgumentException implements Transl
 	}
 
 	/**
-	 * Factory method to create a `DateTimeException` for a default error scenario.
+	 * Builds the exception for the case where the date and time of the moment
+	 * could not be read.
 	 *
 	 * @param int            $code     the exception code (optional)
 	 * @param null|Throwable $previous the previous throwable used for the exception chaining (optional
@@ -63,7 +65,8 @@ final class DateTimeException extends InvalidArgumentException implements Transl
 	}
 
 	/**
-	 * Factory method to create a DateTimeException for a malformed string.
+	 * Builds the exception for a date and time that cannot be read, such as
+	 * `2026-13-45`.
 	 *
 	 * @param string         $value    the invalid date and time string
 	 * @param int            $code     the exception code (optional)
@@ -92,7 +95,7 @@ final class DateTimeException extends InvalidArgumentException implements Transl
 	}
 
 	/**
-	 * Factory method to create a DateTimeException for a malformed string.
+	 * Builds the exception for a time zone name that is not recognised.
 	 *
 	 * @param string         $value    the invalid date and time string
 	 * @param int            $code     the exception code (optional)

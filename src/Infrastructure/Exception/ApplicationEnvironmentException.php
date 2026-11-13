@@ -18,12 +18,13 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Exception thrown when the application environment is not defined in the configurations.
+ * Raised when the settings do not say which environment the site runs in.
  */
 final class ApplicationEnvironmentException extends InvalidArgumentException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * Private so that every instance is made by one of the factory methods
+	 * below, which attach the translation key the error page needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -36,7 +37,7 @@ final class ApplicationEnvironmentException extends InvalidArgumentException imp
 	}
 
 	/**
-	 * Factory method to initiate this with a default message.
+	 * The settings do not say which environment the site runs in.
 	 */
 	public static function notDefinedInConfig(): self
 	{

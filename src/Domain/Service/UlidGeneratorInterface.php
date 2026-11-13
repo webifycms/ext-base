@@ -16,24 +16,25 @@ namespace Webify\Base\Domain\Service;
 use Webify\Base\Domain\Exception\InvalidUlidException;
 
 /**
- * UlidGeneratorInterface defines the contract for generating ULID.
+ * Makes the identifiers that name a single record.
  *
- * This only generates ULIDs that stand for Universally Unique Lexicographically Sortable Identifier,
- * which is a 128-bit identifier designed to be unique and sortable based on the time of creation.
- * It combines a timestamp with a random component, allowing for efficient indexing and retrieval
- * in databases and distributed systems.
+ * The identifiers are ULIDs: 26-character codes built from the moment the
+ * record was created plus a random part. Because the creation time comes
+ * first, the codes sort in the order the records were made, and because of the
+ * random part no two records can share one.
  */
 interface UlidGeneratorInterface
 {
 	/**
-	 * Generates a new ULID as a string.
+	 * Makes a new identifier for a record that has just been created.
 	 *
 	 * @return string the generated ULID
 	 */
 	public function generate(): string;
 
 	/**
-	 * Normalizes a given value into a ULID string.
+	 * Puts a given value into the exact form an identifier takes, so that two
+	 * spellings of the same identifier compare equal.
 	 *
 	 * @param string $value the valid ULID string for normalize
 	 *

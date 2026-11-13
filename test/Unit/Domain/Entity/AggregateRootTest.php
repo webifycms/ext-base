@@ -20,7 +20,8 @@ use Webify\Base\Domain\Event\DomainEventInterface;
 use Webify\Base\Test\Unit\Domain\Entity\Fixture\TestableAggregateRoot;
 
 /**
- * AggregateRootTest tests the functionality of the AggregateRoot class.
+ * Checks that a record keeps the notes about what happened to it, and hands
+ * them over only once.
  *
  * @internal
  */
@@ -30,9 +31,6 @@ use Webify\Base\Test\Unit\Domain\Entity\Fixture\TestableAggregateRoot;
 #[CoversMethod(AggregateRoot::class, 'releaseDomainEvents')]
 final class AggregateRootTest extends TestCase
 {
-	/**
-	 * Test record domain events.
-	 */
 	#[Test]
 	public function testRecordEvents(): void
 	{
@@ -51,9 +49,6 @@ final class AggregateRootTest extends TestCase
 		self::assertSame($event2, $events[1]);
 	}
 
-	/**
-	 * Test clear domain events.
-	 */
 	#[Test]
 	public function testReleaseEvents(): void
 	{
@@ -71,13 +66,10 @@ final class AggregateRootTest extends TestCase
 		self::assertSame($event1, $events[0]);
 		self::assertSame($event2, $events[1]);
 
-		// Ensure events are cleared after release
+		// The notes are gone once they have been handed over.
 		self::assertEmpty($aggregateRoot->getDomainEvents());
 	}
 
-	/**
-	 * Test release events return empty when no events were recorded.
-	 */
 	#[Test]
 	public function testReleaseEventsReturnsEmptyArrayWhenNoEventsRecorded(): void
 	{

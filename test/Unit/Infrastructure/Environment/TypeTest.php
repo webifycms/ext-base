@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Webify\Base\Test\Unit\Infrastructure\Environment;
 
-use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test};
+use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Infrastructure\Environment\Type;
 
@@ -23,8 +23,6 @@ use Webify\Base\Infrastructure\Environment\Type;
  * @internal
  */
 #[CoversClass(Type::class)]
-#[CoversMethod(Type::class, 'isProduction')]
-#[CoversMethod(Type::class, 'isDevelopment')]
 final class TypeTest extends TestCase
 {
 	/**

@@ -14,15 +14,13 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Theme;
 
 use Webify\Base\Domain\ValueObject\TemplatePath;
-use Webify\Base\Infrastructure\Contract\{
-	AssetsProviderInterface,
-	ServiceProviderInterface,
-	ThemeConfigInterface,
-	ThemeInterface,
-};
+use Webify\Base\Infrastructure\Contract\Provider\{AssetsInterface, ServiceInterface};
+use Webify\Base\Infrastructure\Contract\Theme\{ConfigInterface, ThemeInterface};
 use Webify\Base\Infrastructure\Exception\ThemeException;
-use Webify\Base\Infrastructure\Service\ThemeAssetsProvider;
+use Webify\Base\Infrastructure\Provider\AssetsDirectory;
 
+use function class_exists;
+use function is_dir;
 use function is_string;
 use function is_subclass_of;
 
@@ -47,29 +45,33 @@ final readonly class Theme implements ThemeInterface
 	public const string MANIFEST_FILE = 'theme.json';
 
 	/**
+	 * The conventional assets directory, below the theme root. A theme that
+	 * ships one is on the asset ladder with no manifest declaration.
+	 */
+	public const string ASSETS_DIRECTORY = 'assets';
+
+	/**
 	 * The service provider declared in the manifest, if any.
 	 */
-	private ?ServiceProviderInterface $provider;
+	private ?ServiceInterface $provider;
 
 	/**
-	 * The built-in assets provider, present when the manifest declares a
-	 * `vite` section.
+	 * The built-in assets provider, present when the theme root holds an
+	 * `assets` directory.
 	 */
-	private ?ThemeAssetsProvider $assetsProvider;
+	private ?AssetsInterface $assetsProvider;
 
 	/**
-	 * The constructor.
-	 *
 	 * @throws ThemeException when the manifest declares a `serviceProvider`
 	 *                        that does not exist or does not implement
-	 *                        `ServiceProviderInterface`
+	 *                        `ServiceInterface`
 	 */
 	public function __construct(
-		private ThemeConfigInterface $config,
+		private ConfigInterface $config,
 		private string $rootPath
 	) {
 		$this->provider       = $this->resolveProvider();
-		$this->assetsProvider = $this->config->has('vite') ? new ThemeAssetsProvider($this) : null;
+		$this->assetsProvider = $this->resolveAssetsProvider();
 	}
 
 	/**
@@ -119,7 +121,7 @@ final readonly class Theme implements ThemeInterface
 	/**
 	 * {@inheritDoc}
 	 */
-	public function getConfig(): ThemeConfigInterface
+	public function getConfig(): ConfigInterface
 	{
 		return $this->config;
 	}
@@ -155,25 +157,25 @@ final readonly class Theme implements ThemeInterface
 	 * the constructor.
 	 *
 	 * A theme contributes PHP the same way an extension does: a
-	 * `ServiceProviderInterface` class named in `theme.json`'s
+	 * `ServiceInterface` class named in `theme.json`'s
 	 * `serviceProvider` key, constructed with no arguments. An unresolvable
-	 * class fails loudly rather than degrading into a providerless theme.
+	 * class fails loudly rather than degrading into a provider less theme.
 	 */
-	public function getProvider(): ?ServiceProviderInterface
+	public function getProvider(): ?ServiceInterface
 	{
 		return $this->provider;
 	}
 
 	/**
-	 * The built-in assets provider when the manifest declares a `vite` section.
+	 * The built-in assets provider, present when the theme root holds an
+	 * `assets` directory.
 	 *
-	 * The `vite` section IS the declaration "this theme ships built assets":
-	 * the provider is built unconditionally — no `dist/` existence check — so
-	 * a theme that declares assets but was never built fails loudly when a
-	 * template resolves `asset()` against it. A manifest without the section
-	 * ships no assets and resolves none.
+	 * The directory itself IS the declaration "this theme ships assets": no
+	 * manifest key is read, so a theme ships assets by shipping them. The
+	 * provider is a plain directory server — whatever the theme put there is
+	 * published verbatim, whether hand-written or build output.
 	 */
-	public function getAssetsProvider(): ?AssetsProviderInterface
+	public function getAssetsProvider(): ?AssetsInterface
 	{
 		return $this->assetsProvider;
 	}
@@ -187,24 +189,44 @@ final readonly class Theme implements ThemeInterface
 	}
 
 	/**
-	 * Resolves the manifest declared service provider, if any.
+	 * Resolves the theme's conventional assets provider: the `assets`
+	 * directory below the theme root, when it exists.
 	 *
-	 * @throws ThemeException when the declared class does not exist or does
-	 *                        not implement `ServiceProviderInterface`
+	 * A missing directory answers null, so the theme is simply absent from the
+	 * asset ladder and the publisher never sees a source it cannot copy.
 	 */
-	private function resolveProvider(): ?ServiceProviderInterface
+	private function resolveAssetsProvider(): ?AssetsInterface
 	{
-		$class = $this->config->get('serviceProvider');
+		$directory = $this->rootPath . DIRECTORY_SEPARATOR . self::ASSETS_DIRECTORY;
 
-		if (!is_string($class) || '' === $class) {
+		if (!is_dir($directory)) {
 			return null;
 		}
 
-		if (!is_subclass_of($class, ServiceProviderInterface::class)) {
-			throw ThemeException::invalidServiceProvider($class);
+		return new AssetsDirectory($this->getId(), $directory);
+	}
+
+	/**
+	 * Resolves the manifest declared service provider, if any.
+	 *
+	 * @throws ThemeException when the declared class does not exist or does
+	 *                        not implement `ServiceInterface`
+	 */
+	private function resolveProvider(): ?ServiceInterface
+	{
+		$provider = $this->config->get('serviceProvider');
+
+		if (!is_string($provider) || '' === trim($provider)) {
+			return null;
 		}
 
-		/** @var class-string<ServiceProviderInterface> $class */
-		return new $class();
+		// Checked before building it: naming a class that is absent or that
+		// does not follow the contract is a mistake in the manifest, and must
+		// be reported as one rather than surfacing as a raw PHP error.
+		if (!class_exists($provider) || !is_subclass_of($provider, ServiceInterface::class)) {
+			throw ThemeException::invalidServiceProvider($provider);
+		}
+
+		return new $provider();
 	}
 }

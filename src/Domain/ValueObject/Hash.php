@@ -16,9 +16,11 @@ namespace Webify\Base\Domain\ValueObject;
 use Webify\Base\Domain\Exception\InvalidHashException;
 
 /**
- * Hash value object.
+ * A short code made from some text, used to name folders and to compare things
+ * without storing them in full.
  *
- * Generates a compact, deterministic hash from an algorithm identifier and input data.
+ * The same text always produces the same code, which is what lets a published
+ * folder keep its name while the files inside it change.
  */
 final readonly class Hash
 {
@@ -28,7 +30,7 @@ final readonly class Hash
 	private const int DEFAULT_MAX_LENGTH = 6;
 
 	/**
-	 * The constructor.
+	 * An empty code is refused, because it would stand for nothing.
 	 *
 	 * @throws InvalidHashException if the hash is not valid
 	 */
@@ -39,19 +41,16 @@ final readonly class Hash
 		}
 	}
 
-	/**
-	 * String representation of the hash.
-	 */
 	public function __toString(): string
 	{
 		return $this->value;
 	}
 
 	/**
-	 * Generates a compact, deterministic hash from the given algorithm and data.
+	 * Produces a short code from the given text, the same way every time.
 	 *
-	 * The hash is produced using PHP's `hash()` function and truncated to the
-	 * requested length.
+	 * The text is put through the named checksum — a short fingerprint of the
+	 * text — and the result is cut down to the requested length.
 	 *
 	 * @param string $algorithm the hash algorithm identifier (e.g. "crc32", "sha256")
 	 * @param string $value     the value to be hashed
@@ -65,13 +64,13 @@ final readonly class Hash
 	}
 
 	/**
-	 * The identity hash that names a published assets directory.
+	 * The short code that names the folder a set of files is published into.
 	 *
-	 * crc32 over the provider's identity string, truncated to six hex chars:
-	 * one algorithm, one length, one documented place (DP8 — every published
-	 * directory, theme's or app's, is named by this hash). The directory is
-	 * the version identity; noticing that the contents changed is the
-	 * publisher's reconciliation digest's job, never this hash's.
+	 * It is the crc32 checksum of the owner's name, cut down to six
+	 * characters. Every published folder in the site is named this way, so
+	 * there is one rule for it rather than one per owner. The folder keeps its
+	 * name when the files inside it change; noticing that the contents changed
+	 * is the job of the code that copies the files.
 	 *
 	 * @param string $value the provider's identity string
 	 */
@@ -80,32 +79,26 @@ final readonly class Hash
 		return self::generate('crc32', $value);
 	}
 
-	/**
-	 * Factory method to create an instance from a known hash string.
-	 */
 	public static function fromString(string $value): self
 	{
 		return new self($value);
 	}
 
 	/**
-	 * Equality check based on the value.
+	 * Tells whether the two codes are the same.
 	 */
 	public function equals(self $other): bool
 	{
 		return $this->toNative() === $other->toNative();
 	}
 
-	/**
-	 * Get the native string value of the hash.
-	 */
 	public function toNative(): string
 	{
 		return $this->value;
 	}
 
 	/**
-	 * Validates the value.
+	 * Tells whether the code stands for something.
 	 */
 	private function isValid(): bool
 	{

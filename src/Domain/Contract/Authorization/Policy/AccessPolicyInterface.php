@@ -16,14 +16,13 @@ namespace Webify\Base\Domain\Contract\Authorization\Policy;
 use Webify\Base\Domain\Contract\Authorization\{AuthorizableResourceInterface, AuthorizableSubjectInterface};
 
 /**
- * AccessPolicyInterface defines the contract for authorization policy.
- *
- * Checks whether the given subject is authorized to access the specified resource.
+ * Decides whether a user is allowed to do something to a resource.
  */
 interface AccessPolicyInterface
 {
 	/**
-	 * Checks whether the given subject is authorized to access the specified resource.
+	 * Tells whether the subject is allowed to perform the action on the
+	 * resource. Returns true when they are and false when they are not.
 	 *
 	 * @param string                        $action   the action being checked for authorization
 	 * @param AuthorizableSubjectInterface  $subject  the subject whose authorization is being evaluated

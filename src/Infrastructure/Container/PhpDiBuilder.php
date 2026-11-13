@@ -17,13 +17,15 @@ use DI\{Container, ContainerBuilder};
 use Psr\Container\ContainerInterface;
 use Throwable;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\Container\{BootstrapServiceProviderInterface, ContainerBuilderInterface, ServiceProviderInterface};
+use Webify\Base\Infrastructure\Contract\Bootstrap\BootstrapperInterface;
+use Webify\Base\Infrastructure\Contract\Container\BuilderInterface;
 use Webify\Base\Infrastructure\Contract\Extension\{ExtensionInterface, ExtensionRegistryInterface};
+use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Exception\ContainerException;
-use Webify\Base\Infrastructure\Service\{Application, ThemeLoader};
+use Webify\Base\Infrastructure\Service\{Application, Theme\Loader};
 use Webify\Base\Infrastructure\Service\Extension\ExtensionRegistry;
-use Webify\Base\Infrastructure\Service\Theme\ThemeResolver;
+use Webify\Base\Infrastructure\Service\Theme\Resolver;
 use Webify\Base\Infrastructure\Theme\ThemeFactory;
 
 use function is_string;
@@ -31,7 +33,7 @@ use function is_string;
 /**
  * Builds the container that holds every service the application uses.
  */
-final class PhpDiContainerBuilder implements ContainerBuilderInterface
+final class PhpDiBuilder implements BuilderInterface
 {
 	/**
 	 * {@inheritDoc}
@@ -47,15 +49,20 @@ final class PhpDiContainerBuilder implements ContainerBuilderInterface
 			$builder->writeProxiesToFile(true, $app->getConfig()->cachePath);
 		}
 
+		// The bootstrappers
+		$this->addBootstrappersFromConfig($app);
+
 		// The settings and the environment are added first, so a provider can
 		// read them while its own definitions are being collected.
 		$builder->addDefinitions([ConfigInterface::class => $app->getConfig()]);
 		$builder->addDefinitions([Environment::class => $app->getEnvironment()]);
 		$this->addDefinitionsFromConfig($app, $builder);
-		$this->addExtensionDefinitions($app, $builder);
+
+		// Handle extensions bootstrappers and definitions
+		$this->addExtensionsBootstrappersAndDefinitions($app, $builder);
 
 		// Load the configured themes
-		new ThemeLoader(new ThemeResolver($app->getConfig(), new ThemeFactory($app->getConfig())))
+		new Loader(new Resolver($app->getConfig(), new ThemeFactory($app->getConfig())))
 			->load($app, $builder)
 		;
 
@@ -67,24 +74,49 @@ final class PhpDiContainerBuilder implements ContainerBuilderInterface
 	}
 
 	/**
+	 * Adds the bootstrappers.
+	 */
+	private function addBootstrappersFromConfig(Application $app): void
+	{
+		/** @var array<BootstrapperInterface|string> $bootstrappersList */
+		$bootstrappersList = $app->getConfig()->get('bootstrappers', []);
+
+		foreach ($bootstrappersList as $bootstrapper) {
+			if (is_string($bootstrapper)) {
+				/** @var BootstrapperInterface $bootstrapper */
+				$bootstrapper = new $bootstrapper();
+			}
+
+			if (!$bootstrapper instanceof BootstrapperInterface) {
+				continue;
+			}
+
+			$app->registerBootstrapper($bootstrapper);
+		}
+	}
+
+	/**
 	 * Adds the definitions of the configured providers.
 	 *
 	 * @param ContainerBuilder<Container> $builder
 	 */
 	private function addDefinitionsFromConfig(Application $app, ContainerBuilder $builder): void
 	{
-		/** @var array<string> $providerList */
+		/** @var array<ServiceInterface|string> $providerList */
 		$providerList = $app->getConfig()->get('providers', []);
 
 		foreach ($providerList as $provider) {
-			/** @var BootstrapServiceProviderInterface|ServiceProviderInterface $provider */
-			$provider = new $provider();
+			if (is_string($provider)) {
+				/** @var ServiceInterface $provider */
+				$provider = new $provider();
+			}
+
+			if (!$provider instanceof ServiceInterface) {
+				continue;
+			}
 
 			$app->registerProvider($provider);
-
-			if ($provider instanceof ServiceProviderInterface) {
-				$builder->addDefinitions($provider->getDefinitions());
-			}
+			$builder->addDefinitions($provider->getDefinitions());
 		}
 	}
 
@@ -94,7 +126,7 @@ final class PhpDiContainerBuilder implements ContainerBuilderInterface
 	 *
 	 * @param ContainerBuilder<Container> $builder
 	 */
-	private function addExtensionDefinitions(Application $app, ContainerBuilder $builder): void
+	private function addExtensionsBootstrappersAndDefinitions(Application $app, ContainerBuilder $builder): void
 	{
 		/** @var array<string> $extensionList */
 		$extensionList = $app->getConfig()->get('extensions', []);
@@ -115,10 +147,14 @@ final class PhpDiContainerBuilder implements ContainerBuilderInterface
 
 			$builder->addDefinitions([$extension::class => $extension]);
 
+			foreach ($extension->getBootstrappers() as $bootstrapper) {
+				$app->registerBootstrapper($bootstrapper);
+			}
+
 			foreach ($extension->getProviders() as $provider) {
 				$app->registerProvider($provider);
 
-				if ($provider instanceof ServiceProviderInterface) {
+				if ($provider instanceof ServiceInterface) {
 					$builder->addDefinitions($provider->getDefinitions());
 				}
 			}

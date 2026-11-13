@@ -18,12 +18,14 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Thrown when an invalid ULID is encountered.
+ * Thrown when a value that should be a record identifier is not a ULID — the
+ * 26-character code built from a creation time and a random part.
  */
 final class InvalidUlidException extends InvalidArgumentException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * The exception is only built through {@see forInvalid()}, so that it always
+	 * carries the wording the message needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -36,7 +38,8 @@ final class InvalidUlidException extends InvalidArgumentException implements Tra
 	}
 
 	/**
-	 * Factory method to create an exception for an invalid ULID.
+	 * Builds the exception for a value that is not a ULID, naming the value that
+	 * was given.
 	 *
 	 * @param string $ulid the ULID string that was deemed invalid
 	 */

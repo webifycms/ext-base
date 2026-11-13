@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Webify\Base\Infrastructure\Container\Definitions\LoggingDefinitions;
-use Webify\Base\Infrastructure\Contract\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
 
 /**
  * LoggingDefinitionsTest tests the logging definitions group.

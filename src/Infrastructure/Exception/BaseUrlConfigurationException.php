@@ -18,12 +18,13 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Exception thrown when base URL configuration errors.
+ * Raised when the site's base address in the settings cannot be used.
  */
 final class BaseUrlConfigurationException extends RuntimeException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * Private so that every instance is made by one of the factory methods
+	 * below, which attach the translation key the error page needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -36,7 +37,7 @@ final class BaseUrlConfigurationException extends RuntimeException implements Tr
 	}
 
 	/**
-	 * Factory method for when the configured base URL string cannot be parsed.
+	 * The base address in the settings cannot be read as an address.
 	 *
 	 * @param string $value the invalid base URL value from the configuration
 	 */
@@ -53,7 +54,8 @@ final class BaseUrlConfigurationException extends RuntimeException implements Tr
 	}
 
 	/**
-	 * Factory method for when an absolute or network-path URL is requested but no base URL was configured.
+	 * An address with a host was asked for, but no base address is set in the
+	 * settings.
 	 */
 	public static function notConfigured(): BaseUrlConfigurationException
 	{

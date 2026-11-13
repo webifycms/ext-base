@@ -13,11 +13,12 @@ declare(strict_types=1);
 
 namespace Webify\Base\Test\Unit\Infrastructure\Theme;
 
-use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test, UsesClass};
+use PHPUnit\Framework\Attributes\{CoversClass, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Domain\ValueObject\{Hash, TemplatePath};
 use Webify\Base\Infrastructure\Exception\ThemeException;
-use Webify\Base\Infrastructure\Service\{ThemeAssetsProvider, ThemeConfig};
+use Webify\Base\Infrastructure\Provider\AssetsDirectory;
+use Webify\Base\Infrastructure\Service\Theme\Config as ThemeConfig;
 use Webify\Base\Infrastructure\Theme\Theme;
 use Webify\Base\Test\Unit\Infrastructure\Theme\Example\Active\ExampleActiveServiceProvider;
 
@@ -35,17 +36,8 @@ use function unlink;
  * @internal
  */
 #[CoversClass(Theme::class)]
-#[CoversMethod(Theme::class, 'getId')]
-#[CoversMethod(Theme::class, 'getName')]
-#[CoversMethod(Theme::class, 'getVersion')]
-#[CoversMethod(Theme::class, 'getConfig')]
-#[CoversMethod(Theme::class, 'getRootPath')]
-#[CoversMethod(Theme::class, 'getTemplatePath')]
-#[CoversMethod(Theme::class, 'getLayout')]
-#[CoversMethod(Theme::class, 'getProvider')]
-#[CoversMethod(Theme::class, 'getAssetsProvider')]
 #[UsesClass(ThemeConfig::class)]
-#[UsesClass(ThemeAssetsProvider::class)]
+#[UsesClass(AssetsDirectory::class)]
 #[UsesClass(ThemeException::class)]
 #[UsesClass(TemplatePath::class)]
 #[UsesClass(Hash::class)]
@@ -248,10 +240,11 @@ final class ThemeTest extends TestCase
 	#[Test]
 	public function testContributedServiceIdentitiesAreStable(): void
 	{
+		mkdir($this->rootPath . '/assets', 0o755, true);
+
 		$theme = $this->createTheme([
 			'id'              => 'mytheme',
 			'serviceProvider' => ExampleActiveServiceProvider::class,
-			'vite'            => ['devServerUrl' => 'http://localhost:5173'],
 		]);
 
 		self::assertSame($theme->getProvider(), $theme->getProvider());
@@ -259,11 +252,12 @@ final class ThemeTest extends TestCase
 	}
 
 	/**
-	 * Test that no assets provider is returned when the manifest declares no
-	 * `vite` section — even when a dist directory happens to exist.
+	 * Test that no assets provider is returned when the theme ships no
+	 * `assets` directory — even when an unrelated `dist` directory happens to
+	 * exist.
 	 */
 	#[Test]
-	public function testGetAssetsProviderIsNullWithoutViteSection(): void
+	public function testGetAssetsProviderIsNullWithoutAssetsDirectory(): void
 	{
 		mkdir($this->rootPath . '/dist', 0o755, true);
 
@@ -271,19 +265,21 @@ final class ThemeTest extends TestCase
 	}
 
 	/**
-	 * Test that an assets provider is built whenever the manifest declares a
-	 * `vite` section — with no dist existence check, so a theme that declares
-	 * assets but was never built fails loudly at resolution time.
+	 * Test that an assets provider is built whenever the theme root holds an
+	 * `assets` directory — the directory itself is the declaration, no
+	 * manifest key is read.
 	 */
 	#[Test]
-	public function testGetAssetsProviderWhenViteSectionDeclared(): void
+	public function testGetAssetsProviderWhenAssetsDirectoryExists(): void
 	{
-		$theme = $this->createTheme([
-			'id'    => 'mytheme',
-			'vite'  => ['devServerUrl' => 'http://localhost:5173'],
-		]);
+		mkdir($this->rootPath . '/assets', 0o755, true);
 
-		self::assertInstanceOf(ThemeAssetsProvider::class, $theme->getAssetsProvider());
+		$theme    = $this->createTheme(['id' => 'mytheme']);
+		$provider = $theme->getAssetsProvider();
+
+		self::assertInstanceOf(AssetsDirectory::class, $provider);
+		self::assertSame('mytheme', $provider->getId());
+		self::assertSame($this->rootPath . '/assets', $provider->getDirectory());
 	}
 
 	/**

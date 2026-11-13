@@ -16,8 +16,8 @@ use Webify\Tools\Rector\Rector;
 return new Rector()
 	->initialize(
 		[
-			__DIR__ . '/src',
-			__DIR__ . '/test',
+			dirname(__DIR__) . '/src',
+			dirname(__DIR__) . '/test',
 		]
 	)->withPhpSets(php84: true)
 ;

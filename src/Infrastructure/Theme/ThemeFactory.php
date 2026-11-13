@@ -14,9 +14,9 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Theme;
 
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\ThemeInterface;
+use Webify\Base\Infrastructure\Contract\Theme\ThemeInterface;
 use Webify\Base\Infrastructure\Exception\ThemeException;
-use Webify\Base\Infrastructure\Service\ThemeConfig;
+use Webify\Base\Infrastructure\Service\Theme\Config;
 
 use function dirname;
 use function file_exists;
@@ -53,9 +53,6 @@ final class ThemeFactory
 	 */
 	private ?array $themeIndex = null;
 
-	/**
-	 * The constructor.
-	 */
 	public function __construct(
 		private ConfigInterface $config,
 		private ThemeManifestValidator $manifestValidator = new ThemeManifestValidator()
@@ -74,7 +71,7 @@ final class ThemeFactory
 	{
 		$root = $this->resolveRoot($value);
 
-		return new Theme(new ThemeConfig($this->readManifest($root)), $root);
+		return new Theme(new Config($this->readManifest($root)), $root);
 	}
 
 	/**

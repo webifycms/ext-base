@@ -18,12 +18,14 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Exception thrown when the URL of the current request is asked for outside HTTP.
+ * Raised when the address of the current page is asked for outside a web
+ * request.
  */
 final class CurrentUrlUnavailableException extends RuntimeException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * Private so that every instance is made by one of the factory methods
+	 * below, which attach the translation key the error page needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -36,7 +38,7 @@ final class CurrentUrlUnavailableException extends RuntimeException implements T
 	}
 
 	/**
-	 * Factory method for when the current URL is asked for with no request in flight.
+	 * There is no request being handled, so there is no current address.
 	 */
 	public static function withoutRequest(): CurrentUrlUnavailableException
 	{

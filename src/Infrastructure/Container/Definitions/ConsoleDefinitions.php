@@ -16,15 +16,16 @@ namespace Webify\Base\Infrastructure\Container\Definitions;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\Console\Application as ConsoleApplication;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\Kernel\ConsoleInterface;
 use Webify\Base\Infrastructure\Kernel\Console;
 
 use function DI\{autowire, factory};
 use function is_string;
 
 /**
- * The console definitions: the Symfony console application and the console
- * kernel the commands are added to during each provider's boot() phase.
+ * The console definitions: the program that runs commands typed at the
+ * terminal, and the object commands are added to.
  */
 final class ConsoleDefinitions implements DefinitionsInterface
 {
@@ -34,12 +35,11 @@ final class ConsoleDefinitions implements DefinitionsInterface
 	public static function getDefinitions(): array
 	{
 		return [
-			ConsoleApplication::class => factory(
+			ConsoleApplication::class     => factory(
 				static function (ConfigInterface $config, ContainerInterface $container): ConsoleApplication {
-					// Read without the default and narrowed afterwards, so the
-					// fallback is written once: `get()` returns `mixed`, and a
-					// configured name of the wrong type must not reach a
-					// constructor expecting a string.
+					// The name and version come from the settings file. Anything
+					// that is not text falls back to the values below, because
+					// only text can be used here.
 					$name    = $config->get('name');
 					$version = $config->get('version');
 
@@ -50,7 +50,7 @@ final class ConsoleDefinitions implements DefinitionsInterface
 					);
 				}
 			),
-			'consoleKernel'           => autowire(Console::class),
+			ConsoleInterface::class       => autowire(Console::class),
 		];
 	}
 }

@@ -14,12 +14,12 @@ declare(strict_types=1);
 namespace Webify\Base\Test\Unit\Contract\Collection\Fixture;
 
 /**
- * Item class.
+ * A small thing carrying one value, used to fill the collections in the tests.
  */
 final readonly class Item implements ItemInterface
 {
 	/**
-	 * The constructor.
+	 * The value this thing carries.
 	 */
 	public function __construct(
 		private string $value

@@ -14,15 +14,18 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\Contract\Authentication;
 
 /**
- * Anti-corruption contract for user credential lookup.
+ * Looks up the stored details of a user by their email address.
  *
- * Allows the Authentication BC to verify user credentials and retrieve the minimum required information
- * for session creation without depending on the User Identity BC.
+ * Signing in needs the user's email address, password and second-step
+ * setting, and nothing else. Keeping the lookup to those few details means
+ * the code that checks a password does not have to know how user accounts are
+ * stored.
  */
 interface UserCredentialsLookupInterface
 {
 	/**
-	 * Searches for a user credential by the provided email address.
+	 * Returns the stored details of the user with that email address, or null
+	 * when no user has it.
 	 *
 	 * @param string $email the email address to search for
 	 *

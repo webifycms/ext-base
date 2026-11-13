@@ -18,12 +18,13 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Thrown when an invalid theme slug is encountered.
+ * Thrown when a theme's short name is not one of the accepted forms.
  */
 final class InvalidThemeSlugException extends InvalidArgumentException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * The exception is only built through {@see forInvalid()}, so that it always
+	 * carries the wording the message needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -36,7 +37,8 @@ final class InvalidThemeSlugException extends InvalidArgumentException implement
 	}
 
 	/**
-	 * Factory method to create an exception for an invalid theme slug.
+	 * Builds the exception for a short name that is not accepted, naming the
+	 * name that was given.
 	 *
 	 * @param string $slug the slug string that was deemed invalid
 	 */

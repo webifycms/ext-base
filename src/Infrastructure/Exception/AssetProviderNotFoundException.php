@@ -17,14 +17,16 @@ use RuntimeException;
 use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
+use function sprintf;
+
 /**
- * Exception thrown when an asset URL is requested but no asset provider can be
- * determined for it.
+ * Raised when an asset is asked for but no owner can be found to serve it.
  */
 final class AssetProviderNotFoundException extends RuntimeException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * Private so that every instance is made by one of the factory methods
+	 * below, which attach the translation key the error page needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -37,19 +39,41 @@ final class AssetProviderNotFoundException extends RuntimeException implements T
 	}
 
 	/**
-	 * Factory method for when no provider is in scope for an asset call.
+	 * The name is pinned to an owner this installation does not have.
 	 */
-	public static function noProviderInScope(): self
+	public static function unknownOwner(string $id): self
 	{
 		return new self(
 			new ExceptionTranslation(
 				'base.asset_provider',
-				'no_provider_in_scope',
+				'unknown_owner',
+				['id' => $id]
+			),
+			sprintf(
+				'No asset owner with id "%s" is registered in this installation.',
+				$id
+			)
+		);
+	}
+
+	/**
+	 * The application never registered its own source of files.
+	 *
+	 * The application is the first step of the ladder, so without it there is
+	 * no ladder to climb. Every way of starting the site has to register it —
+	 * check that the provider responsible for it ran.
+	 */
+	public static function applicationOwnerNotRegistered(): self
+	{
+		return new self(
+			new ExceptionTranslation(
+				'base.asset_provider',
+				'application_owner_missing',
 				[]
 			),
-			'No asset provider is in scope for this asset call. Either the template '
-			. 'belongs to a theme or extension that declares no assets provider, or the '
-			. 'application never registered its own assets provider.'
+			'The application asset provider was never registered with the owner '
+			. 'registry. Every boot path must register it — check that the bootstrap '
+			. 'service provider responsible for it ran.'
 		);
 	}
 }

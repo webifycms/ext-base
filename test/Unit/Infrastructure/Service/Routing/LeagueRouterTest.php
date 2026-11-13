@@ -67,9 +67,15 @@ final class LeagueRouterTest extends TestCase
 	public function testRegistrationMethodsReturnTheRouterForChaining(): void
 	{
 		self::assertSame($this->router, $this->router->get('/', self::handler('home')));
-		self::assertSame($this->router, $this->router->group('admin', static function (RouterInterface $router): void {
-			$router->get('/dashboard', self::handler('dashboard'));
-		}));
+		self::assertSame(
+			$this->router,
+			$this->router->group(
+				'admin',
+				static function (RouterInterface $router): void {
+					$router->get('/dashboard', self::handler('dashboard'));
+				}
+			)
+		);
 	}
 
 	/**

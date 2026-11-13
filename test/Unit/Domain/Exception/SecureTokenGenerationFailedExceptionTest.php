@@ -20,7 +20,7 @@ use Webify\Base\Contract\Translation\ExceptionTranslation;
 use Webify\Base\Domain\Exception\SecureTokenGenerationFailedException;
 
 /**
- * SecureTokenGenerationFailedExceptionTest tests the functionality of the SecureTokenGenerationFailedException class.
+ * Checks the error raised when a secret string could not be produced.
  *
  * @internal
  */
@@ -29,9 +29,6 @@ use Webify\Base\Domain\Exception\SecureTokenGenerationFailedException;
 #[UsesClass(ExceptionTranslation::class)]
 final class SecureTokenGenerationFailedExceptionTest extends TestCase
 {
-	/**
-	 * Test the create factory method creates an exception with a previous exception.
-	 */
 	#[Test]
 	public function testCreate(): void
 	{

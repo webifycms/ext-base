@@ -14,12 +14,12 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\Event;
 
 /**
- * DomainEventPublisherInterface defines the contract for publishing domain events.
+ * Hands notes about what happened on to everything that is listening for them.
  */
 interface DomainEventPublisherInterface
 {
 	/**
-	 * Publish one or more domain events.
+	 * Passes one or more notes on to whatever is listening.
 	 *
 	 * @param DomainEventInterface ...$events The domain events to publish.
 	 */

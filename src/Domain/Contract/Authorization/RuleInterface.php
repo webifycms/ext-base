@@ -14,22 +14,29 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\Contract\Authorization;
 
 /**
- * RuleInterface defines the contract of authorization rule.
+ * An extra condition that has to be met before access is granted.
  *
- * This is the primary extension point for conditional access logic.
- * A Rule answers the question "even though the role permits this action, are the surrounding conditions satisfied?"
- * Rules are additive — all active rules registered on the authorization service must return true
- * for access to be granted.
+ * A role says what a user may do. A rule asks the further question "even
+ * though the role allows this, is it still the right thing to allow here?" —
+ * for example, only during working hours, or only for records the user
+ * created.
+ *
+ * Every rule that applies has to agree: if one of them says no, access is
+ * refused.
  */
 interface RuleInterface
 {
 	/**
-	 * Determines whether the rule supports the given resource.
+	 * Tells whether this rule applies to the resource at all.
+	 *
+	 * A rule about working hours, for instance, has nothing to say about a
+	 * product photo.
 	 */
 	public function supports(AuthorizableResourceInterface $resource): bool;
 
 	/**
-	 * Determines whether the given subject is satisfied with the provided resource.
+	 * Tells whether the rule's extra condition is met for this subject and
+	 * this resource.
 	 *
 	 * @param AuthorizableSubjectInterface  $subject  the subject being evaluated
 	 * @param AuthorizableResourceInterface $resource the resource being checked for satisfaction

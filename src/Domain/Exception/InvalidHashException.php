@@ -18,12 +18,14 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Thrown when an invalid hash value is encountered.
+ * Thrown when a short code made from some text is empty, because an empty code
+ * would stand for nothing.
  */
 final class InvalidHashException extends InvalidArgumentException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * The exception is only built through {@see forInvalidHash()}, so that it
+	 * always carries the wording the message needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -36,7 +38,7 @@ final class InvalidHashException extends InvalidArgumentException implements Tra
 	}
 
 	/**
-	 * Factory method to create an exception for an empty hash.
+	 * Builds the exception for an empty short code.
 	 */
 	public static function forInvalidHash(): self
 	{

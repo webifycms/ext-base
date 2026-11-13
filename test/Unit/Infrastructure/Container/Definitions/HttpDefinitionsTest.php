@@ -21,7 +21,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestFactoryInterface;
 use Webify\Base\Contract\EscaperInterface;
 use Webify\Base\Infrastructure\Container\Definitions\HttpDefinitions;
-use Webify\Base\Infrastructure\Contract\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\Kernel\HttpInterface;
 
 /**
  * HttpDefinitionsTest tests the HTTP stack definitions group.
@@ -53,6 +54,6 @@ final class HttpDefinitionsTest extends TestCase
 		self::assertArrayHasKey(ServerRequestCreatorInterface::class, $definitions);
 		self::assertArrayHasKey(Router::class, $definitions);
 		self::assertArrayHasKey(EmitterInterface::class, $definitions);
-		self::assertArrayHasKey('httpKernel', $definitions);
+		self::assertArrayHasKey(HttpInterface::class, $definitions);
 	}
 }

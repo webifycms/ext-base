@@ -16,7 +16,13 @@ namespace Webify\Base\Test\Unit\Infrastructure\Container\Definitions;
 use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Infrastructure\Container\Definitions\ServiceDefinitions;
-use Webify\Base\Infrastructure\Contract\{AssetsPublisherInterface, DefinitionsInterface};
+use Webify\Base\Infrastructure\Contract\Assets\{ImportMapInterface,
+	OwnerRegistryInterface,
+	PipelineInterface,
+	PublisherInterface,};
+use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\Template\ResolverInterface;
+use Webify\Base\Infrastructure\Contract\View\ViewInterface;
 
 /**
  * ServiceDefinitionsTest tests the theme and asset publishing definitions group.
@@ -43,6 +49,68 @@ final class ServiceDefinitionsTest extends TestCase
 	{
 		$definitions = ServiceDefinitions::getDefinitions();
 
-		self::assertArrayHasKey(AssetsPublisherInterface::class, $definitions);
+		self::assertArrayHasKey(PublisherInterface::class, $definitions);
+	}
+
+	/**
+	 * Tests that the owner registry — the asset ladder — is wired.
+	 */
+	#[Test]
+	public function testGetDefinitionsWiresAssetsOwnerRegistry(): void
+	{
+		$definitions = ServiceDefinitions::getDefinitions();
+
+		self::assertArrayHasKey(OwnerRegistryInterface::class, $definitions);
+	}
+
+	/**
+	 * Tests that the import map is wired over the owner registry and the
+	 * shared pipeline.
+	 */
+	#[Test]
+	public function testGetDefinitionsWiresAssetsImportMap(): void
+	{
+		$definitions = ServiceDefinitions::getDefinitions();
+
+		self::assertArrayHasKey(ImportMapInterface::class, $definitions);
+	}
+
+	/**
+	 * Tests that the build-free native module pipeline is the default binding:
+	 * every consumer of the interface — the view and the import map — must
+	 * resolve without a theme registering a bespoke pipeline first.
+	 */
+	#[Test]
+	public function testGetDefinitionsWiresTheDefaultAssetsPipeline(): void
+	{
+		$definitions = ServiceDefinitions::getDefinitions();
+
+		self::assertArrayHasKey(PipelineInterface::class, $definitions);
+	}
+
+	/**
+	 * Tests that the template resolver — the standard source order for views
+	 * and layouts — is wired beside its asset twin.
+	 */
+	#[Test]
+	public function testGetDefinitionsWiresTemplateResolver(): void
+	{
+		$definitions = ServiceDefinitions::getDefinitions();
+
+		self::assertArrayHasKey(ResolverInterface::class, $definitions);
+	}
+
+	/**
+	 * Tests that the view is wired: the owner registry and the import map
+	 * took the retired asset scope's place among its collaborators.
+	 */
+	#[Test]
+	public function testGetDefinitionsWiresView(): void
+	{
+		$definitions = ServiceDefinitions::getDefinitions();
+
+		self::assertArrayHasKey(ViewInterface::class, $definitions);
+		self::assertArrayHasKey(OwnerRegistryInterface::class, $definitions);
+		self::assertArrayHasKey(ImportMapInterface::class, $definitions);
 	}
 }

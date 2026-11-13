@@ -22,7 +22,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\ErrorHandlerInterface;
+use Webify\Base\Infrastructure\Contract\Error\ErrorHandlerInterface;
 use Webify\Base\Infrastructure\Contract\Routing\RouterInterface;
 use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Exception\RouteNotFoundException;

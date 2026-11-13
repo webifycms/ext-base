@@ -14,12 +14,16 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\ValueObject;
 
 /**
- * Slug value object base class.
+ * The short lowercase name a record is known by, such as `acme-admin`.
+ *
+ * A slug may only contain lowercase letters, numbers and single hyphens, and
+ * may not start or end with a hyphen. The rule is applied here so that every
+ * slug in the system looks the same and can safely be used in a web address.
  */
 abstract readonly class Slug
 {
 	/**
-	 * Slug pattern format:
+	 * The pattern a slug has to match:
 	 * - Must be lowercase.
 	 * - Must contain only letters, numbers, and hyphens.
 	 * - Must not start or end with a hyphen.
@@ -28,7 +32,8 @@ abstract readonly class Slug
 	private const string PATTERN_FORMAT = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 
 	/**
-	 * The closed constructor enforces to use factory methods to initiate this object.
+	 * The slug is only built through the factory method, so that every slug
+	 * goes through the same check.
 	 */
 	final public function __construct(private string $value)
 	{
@@ -37,32 +42,23 @@ abstract readonly class Slug
 		}
 	}
 
-	/**
-	 * Converts the object to its string representation.
-	 */
 	public function __toString(): string
 	{
 		return $this->value;
 	}
 
-	/**
-	 * Factory method to create a slug value object from a string.
-	 */
 	public static function fromString(string $value): static
 	{
 		return new static($value);
 	}
 
-	/**
-	 * Converts the object to its native string representation.
-	 */
 	public function toNative(): string
 	{
 		return $this->value;
 	}
 
 	/**
-	 * Compares the current object with another instance for equality.
+	 * Tells whether the two slugs are the same.
 	 *
 	 * @param Slug $other the instance to compare with the current object
 	 *
@@ -74,12 +70,12 @@ abstract readonly class Slug
 	}
 
 	/**
-	 * Throws an exception as part of the implementation detail in derived classes.
+	 * Raises the error the subclass chose for a slug that breaks the rule.
 	 */
 	abstract protected function throwException(string $value): never;
 
 	/**
-	 * Validates the value against a predefined format pattern.
+	 * Tells whether the value matches the pattern a slug has to follow.
 	 */
 	private function isValid(): bool
 	{

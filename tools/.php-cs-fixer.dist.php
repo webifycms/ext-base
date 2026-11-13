@@ -11,14 +11,17 @@
  */
 declare(strict_types=1);
 
+// This file sits in tools/, so the package root is one level up.
+$root = dirname(__DIR__);
+
 // should require the composer autoloader on first
-require __DIR__ . '/vendor/autoload.php';
+require $root . '/vendor/autoload.php';
 
 use PhpCsFixer\Finder;
 use Webify\Tools\Fixer\Fixer;
 
 $finder = Finder::create()
-	->in(__DIR__)
+	->in($root)
 	->exclude(
 		[
 			'vendor',

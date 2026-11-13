@@ -14,22 +14,19 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Presentation\Http\Controller;
 
 use Psr\Http\Message\{ResponseFactoryInterface, ResponseInterface, StreamFactoryInterface};
-use Webify\Base\Infrastructure\Contract\{Layout, ViewInterface};
+use Webify\Base\Infrastructure\Contract\Template\Layout;
+use Webify\Base\Infrastructure\Contract\View\ViewInterface;
 
 /**
- * Base class for HTTP controllers.
+ * The starting point for controllers that answer web requests.
  *
- * It owns the two response concerns every controller used to repeat: rendering a
- * document through the shared view, and wrapping rendered markup in a PSR-7
- * response carrying the HTML content type. A controller stays responsible for
- * its own request handling and only decides what to render and with which
- * status.
+ * It takes care of the two things every controller would otherwise repeat:
+ * turning a template into a page through the shared view, and putting already
+ * rendered markup into a response marked as HTML. A controller still reads the
+ * request itself, and only decides what to show and with which status.
  */
 abstract readonly class Controller
 {
-	/**
-	 * The constructor.
-	 */
 	public function __construct(
 		private ResponseFactoryInterface $responseFactory,
 		private StreamFactoryInterface $streamFactory,
@@ -37,11 +34,11 @@ abstract readonly class Controller
 	) {}
 
 	/**
-	 * Renders a template into an HTML response, wrapped in the given layout.
+	 * Shows a template as an HTML page, wrapped in the given layout.
 	 *
-	 * The layout is a render argument and applies to this document alone, so
-	 * nothing rendered afterwards inherits it — most importantly the error page
-	 * produced when this document fails.
+	 * The layout belongs to this page alone, so nothing rendered afterwards
+	 * inherits it — most importantly the error page shown when this page
+	 * fails.
 	 *
 	 * @param string               $template the template path or name, file extension not required
 	 * @param array<string, mixed> $data     the data to pass to the template
@@ -56,7 +53,7 @@ abstract readonly class Controller
 	}
 
 	/**
-	 * Builds an HTML response from a body that has already been rendered.
+	 * Puts already rendered markup into a response marked as HTML.
 	 *
 	 * @param string $body   the response body
 	 * @param int    $status the HTTP status code

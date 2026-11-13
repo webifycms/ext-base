@@ -23,10 +23,11 @@ use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Exception\ApplicationException;
 use Webify\Base\Infrastructure\Service\{Application, Config};
 use Webify\Base\Infrastructure\Service\Extension\ExtensionRegistry;
-use Webify\Base\Test\Unit\Infrastructure\Container\Example\{ExampleExtension, ExampleServiceProvider};
+use Webify\Base\Test\Unit\Infrastructure\Container\Example\{Extension, Service};
 
 /**
- * PhpDiContainerBuilderTest tests the functionality of the PhpDiContainerBuilder class.
+ * Proves how the builder assembles the container from providers,
+ * bootstrappers, extensions and themes.
  *
  * @internal
  */
@@ -37,7 +38,7 @@ use Webify\Base\Test\Unit\Infrastructure\Container\Example\{ExampleExtension, Ex
 #[UsesClass(Config::class)]
 #[UsesClass(Environment::class)]
 #[UsesClass(ExtensionRegistry::class)]
-final class PhpDiContainerBuilderTest extends TestCase
+final class PhpDiBuilderTest extends TestCase
 {
 	/**
 	 * Temporary runtime path for testing.
@@ -70,9 +71,8 @@ final class PhpDiContainerBuilderTest extends TestCase
 	{
 		$app       = $this->createApplication();
 		$builder   = new PhpDiBuilder();
-		$container = $builder->build($app);
 
-		self::assertInstanceOf(ContainerInterface::class, $container);
+		self::assertInstanceOf(ContainerInterface::class, $builder->build($app));
 	}
 
 	/**
@@ -111,7 +111,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 	{
 		$app = $this->createApplication([
 			'providers' => [
-				ExampleServiceProvider::class,
+				Service::class,
 			],
 		]);
 		$builder   = new PhpDiBuilder();
@@ -129,7 +129,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 	{
 		$app = $this->createApplication([
 			'extensions' => [
-				ExampleExtension::class,
+				Extension::class,
 			],
 		]);
 		$builder   = new PhpDiBuilder();
@@ -148,7 +148,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 	{
 		$app = $this->createApplication([
 			'extensions' => [
-				ExampleExtension::class,
+				Extension::class,
 			],
 		]);
 		$builder   = new PhpDiBuilder();
@@ -157,7 +157,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 		$registry = $container->get(ExtensionRegistryInterface::class);
 
 		self::assertInstanceOf(ExtensionRegistry::class, $registry);
-		self::assertSame([$container->get(ExampleExtension::class)], $registry->all());
+		self::assertSame([$container->get(Extension::class)], $registry->all());
 	}
 
 	/**
@@ -185,9 +185,8 @@ final class PhpDiContainerBuilderTest extends TestCase
 	{
 		$app       = $this->createApplication([], 'production');
 		$builder   = new PhpDiBuilder();
-		$container = $builder->build($app);
 
-		self::assertInstanceOf(ContainerInterface::class, $container);
+		self::assertInstanceOf(ContainerInterface::class, $builder->build($app));
 	}
 
 	/**
@@ -206,6 +205,7 @@ final class PhpDiContainerBuilderTest extends TestCase
 			],
 		], $extraConfig));
 		$envConfig = self::createStub(ConfigInterface::class);
+
 		$envConfig->method('has')->willReturn(true);
 		$envConfig->method('get')->willReturnCallback(
 			function (string $key, mixed $default = null) use ($env): mixed {

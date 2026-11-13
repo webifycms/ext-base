@@ -16,19 +16,17 @@ namespace Webify\Base\Domain\Contract\Authentication\Service;
 use Webify\Base\Domain\Contract\Authentication\{AuthenticatedUser, CredentialsInterface};
 
 /**
- * The service defines the contract for password base authentication,
- * which handles email and password authentication flow.
+ * Signs a visitor in with an email address and a password.
  *
- * If the user has 2FA enabled, the service validates the password but does
- * not return the successful authenticated user — it issues an OTP challenge and returns nil.
- * The second step is completed via ChallengeBaseInterface::complete().
+ * When the account has a second step switched on, the password is checked but
+ * no user is returned: a code is sent out instead, and the sign-in is
+ * finished with {@see ChallengeBasedInterface::complete()}.
  */
 interface PasswordBaseInterface
 {
 	/**
-	 * Authenticates a user based on the provided credentials.
-	 * 1. It delegates to the matched strategy.
-	 * 2. It returns either a session (single-step) or a pending challenge descriptor (multistep).
+	 * Checks the email address and password and, when the account has no
+	 * second step, returns the signed-in visitor.
 	 *
 	 * @param CredentialsInterface $request the credentials used for authentication request
 	 */

@@ -16,7 +16,10 @@ namespace Webify\Base\Domain\ValueObject;
 use Webify\Base\Domain\Exception\InvalidThemeSlugException;
 
 /**
- * Value object represents theme slug.
+ * The short lowercase name of a theme, such as `canvas`.
+ *
+ * It follows the same rule as every other slug in the system, so it is safe to
+ * use in a web address and in a folder name.
  */
 final readonly class ThemeSlug extends Slug
 {

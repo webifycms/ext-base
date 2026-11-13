@@ -16,15 +16,16 @@ namespace Webify\Base\Infrastructure\Exception;
 use RuntimeException;
 use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
-use Webify\Base\Infrastructure\Contract\ServiceProviderInterface;
+use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 
 /**
- * Exception thrown for theme related errors.
+ * Raised when a theme cannot be read or does not make sense.
  */
 final class ThemeException extends RuntimeException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * Private so that every instance is made by one of the factory methods
+	 * below, which attach the translation key the error page needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -37,7 +38,7 @@ final class ThemeException extends RuntimeException implements TranslatableExcep
 	}
 
 	/**
-	 * Factory method to initiate when the invalid theme manifest JSON found.
+	 * The settings name a theme this installation does not have.
 	 *
 	 * @param string $themeId the theme ID which is not found
 	 */
@@ -54,7 +55,7 @@ final class ThemeException extends RuntimeException implements TranslatableExcep
 	}
 
 	/**
-	 * Factory method to initiate when no default theme is configured.
+	 * The settings do not name a default theme.
 	 */
 	public static function missingDefault(): self
 	{
@@ -68,8 +69,7 @@ final class ThemeException extends RuntimeException implements TranslatableExcep
 	}
 
 	/**
-	 * Factory method to initiate when a manifest declared theme service
-	 * provider does not implement the `ServiceProviderInterface`.
+	 * The theme's manifest names a provider that is not a provider.
 	 *
 	 * @param string $class the declared provider class name
 	 */
@@ -81,12 +81,16 @@ final class ThemeException extends RuntimeException implements TranslatableExcep
 				'invalid_service_provider',
 				['class' => $class]
 			),
-			sprintf('Theme service provider "%s" must implement %s.', $class, ServiceProviderInterface::class)
+			sprintf(
+				'Theme service provider "%s" must implement %s.',
+				$class,
+				ServiceInterface::class
+			)
 		);
 	}
 
 	/**
-	 * Factory method to initiate when a theme manifest is missing or unable to read.
+	 * The theme's `theme.json` is missing or cannot be read.
 	 *
 	 * @param string $path the path to the invalid `theme.json` file
 	 */
@@ -103,7 +107,7 @@ final class ThemeException extends RuntimeException implements TranslatableExcep
 	}
 
 	/**
-	 * Factory method to initiate when a theme manifest is missing or invalid.
+	 * The theme's `theme.json` does not hold what a theme needs.
 	 *
 	 * @param string $path the path to the invalid `theme.json` file
 	 */

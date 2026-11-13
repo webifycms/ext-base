@@ -71,7 +71,10 @@ final class ThemeManifestValidatorTest extends TestCase
 		$this->expectException(ThemeException::class);
 		$this->expectExceptionMessageIsOrContains('Invalid manifest data from');
 
-		$this->validator()->validate(['id' => 'mytheme', 'name' => 'My Theme', 'serviceProvider' => ''], '/path/to/theme.json');
+		$this->validator()->validate(
+			['id' => 'mytheme', 'name' => 'My Theme', 'serviceProvider' => ''],
+			'/path/to/theme.json'
+		);
 	}
 
 	/**
@@ -83,7 +86,10 @@ final class ThemeManifestValidatorTest extends TestCase
 		$this->expectException(ThemeException::class);
 		$this->expectExceptionMessageIsOrContains('Invalid manifest data from');
 
-		$this->validator()->validate(['id' => 'mytheme', 'name' => 'My Theme', 'serviceProvider' => 42], '/path/to/theme.json');
+		$this->validator()->validate(
+			['id' => 'mytheme', 'name' => 'My Theme', 'serviceProvider' => 42],
+			'/path/to/theme.json'
+		);
 	}
 
 	/**

@@ -14,16 +14,14 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Kernel;
 
 use Symfony\Component\Console\Application;
-use Webify\Base\Infrastructure\Contract\ConsoleKernelInterface;
+use Webify\Base\Infrastructure\Contract\Kernel\ConsoleInterface;
 
 /**
- * Console kernel handles the console command lifecycle.
+ * Runs the console commands.
  */
-final readonly class Console implements ConsoleKernelInterface
+final readonly class Console implements ConsoleInterface
 {
 	/**
-	 * The constructor.
-	 *
 	 * @param Application $console the console application instance
 	 */
 	public function __construct(
@@ -31,7 +29,7 @@ final readonly class Console implements ConsoleKernelInterface
 	) {}
 
 	/**
-	 * Handles the console command lifecycle.
+	 * Runs the console application and returns the exit code it ended with.
 	 */
 	public function handle(): int
 	{

@@ -20,7 +20,8 @@ use Webify\Base\Domain\ValueObject\Slug;
 use Webify\Base\Test\Unit\Domain\ValueObject\Example\ExampleSlug;
 
 /**
- * SlugTest tests the functionality of the Slug base value object.
+ * Checks that a short name is accepted only when it follows the rule for such
+ * names.
  *
  * @internal
  */
@@ -31,9 +32,6 @@ use Webify\Base\Test\Unit\Domain\ValueObject\Example\ExampleSlug;
 #[CoversMethod(Slug::class, '__toString')]
 final class SlugTest extends TestCase
 {
-	/**
-	 * Tests creating a valid Slug from string.
-	 */
 	#[Test]
 	public function testCreateValidSlugFromString(): void
 	{
@@ -43,9 +41,6 @@ final class SlugTest extends TestCase
 		self::assertSame('test-slug', $slug->toNative());
 	}
 
-	/**
-	 * Tests that an exception is thrown when creating Slug with uppercase letters.
-	 */
 	#[Test]
 	public function testUppercaseSlugThrowsException(): void
 	{
@@ -53,9 +48,6 @@ final class SlugTest extends TestCase
 		ExampleSlug::fromString('Test-Slug');
 	}
 
-	/**
-	 * Tests that an exception is thrown when creating Slug starting with hyphen.
-	 */
 	#[Test]
 	public function testSlugStartingWithHyphenThrowsException(): void
 	{
@@ -63,9 +55,6 @@ final class SlugTest extends TestCase
 		ExampleSlug::fromString('-test');
 	}
 
-	/**
-	 * Tests that an exception is thrown when creating Slug ending with hyphen.
-	 */
 	#[Test]
 	public function testSlugEndingWithHyphenThrowsException(): void
 	{
@@ -73,9 +62,6 @@ final class SlugTest extends TestCase
 		ExampleSlug::fromString('test-');
 	}
 
-	/**
-	 * Tests that an exception is thrown when creating Slug with consecutive hyphens.
-	 */
 	#[Test]
 	public function testSlugWithConsecutiveHyphensThrowsException(): void
 	{
@@ -83,9 +69,6 @@ final class SlugTest extends TestCase
 		ExampleSlug::fromString('test--slug');
 	}
 
-	/**
-	 * Tests equals method returns true for same values.
-	 */
 	#[Test]
 	public function testEqualsReturnsTrueForSameValues(): void
 	{
@@ -95,9 +78,6 @@ final class SlugTest extends TestCase
 		self::assertTrue($slug1->equals($slug2));
 	}
 
-	/**
-	 * Tests equals method returns false for different values.
-	 */
 	#[Test]
 	public function testEqualsReturnsFalseForDifferentValues(): void
 	{
@@ -107,9 +87,6 @@ final class SlugTest extends TestCase
 		self::assertFalse($slug1->equals($slug2));
 	}
 
-	/**
-	 * Tests string representation.
-	 */
 	#[Test]
 	public function testToStringReturnsStringValue(): void
 	{

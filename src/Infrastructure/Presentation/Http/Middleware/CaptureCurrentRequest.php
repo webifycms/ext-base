@@ -15,35 +15,35 @@ namespace Webify\Base\Infrastructure\Presentation\Http\Middleware;
 
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use Psr\Http\Server\{MiddlewareInterface, RequestHandlerInterface};
-use Webify\Base\Infrastructure\Contract\CurrentRequestInterface;
-use Webify\Base\Infrastructure\Service\CurrentRequest;
+use Webify\Base\Infrastructure\Contract\Http\{CurrentRequestInterface, CurrentRequestWriterInterface};
 
 /**
- * Publishes the request being handled so that services reached from a controller
- * or a template can read it without it being threaded through every signature.
+ * Makes the request being handled readable by everything that runs during it.
  *
- * Prepended to the router's stack, so it runs ahead of everything else — including
- * the error handler's rendering of a failed request, whose page still needs to know
- * which URL failed.
+ * Without this, a controller or a template that wants to know which request it
+ * is answering would have to be handed the request through every call it
+ * makes.
  *
- * Takes the concrete holder rather than {@see CurrentRequestInterface}
- * on purpose: writing is the one thing the read-only contract does not offer.
+ * It runs at the front of the router's stack, before everything else —
+ * including the error page built after a request fails, which still needs to
+ * know which address failed.
+ *
+ * It takes the writer contract rather than {@see CurrentRequestInterface} on
+ * purpose: storing the request is the one thing the read-only contract does
+ * not offer, and this middleware is the only place allowed to do it.
  */
 final readonly class CaptureCurrentRequest implements MiddlewareInterface
 {
-	/**
-	 * The constructor.
-	 */
-	public function __construct(private CurrentRequest $currentRequest) {}
+	public function __construct(private CurrentRequestWriterInterface $currentRequest) {}
 
 	/**
 	 * {@inheritDoc}
 	 */
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
-		// Set before delegating, so that anything downstream — including an error
-		// page rendered after a controller throws — sees this request and not the
-		// one before it.
+		// Stored before the rest of the stack runs, so anything after it —
+		// including an error page shown after a controller throws — sees this
+		// request and not the one before it.
 		$this->currentRequest->set($request);
 
 		return $handler->handle($request);

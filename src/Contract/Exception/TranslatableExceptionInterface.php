@@ -16,12 +16,13 @@ namespace Webify\Base\Contract\Exception;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Contract for exceptions that can be translated.
+ * Marks an error whose message can be written in the visitor's own language.
  */
 interface TranslatableExceptionInterface
 {
 	/**
-	 * The translation object DTO for this exception.
+	 * The text to show for this error: which wording to look up, and the values
+	 * to fill into it.
 	 */
 	public ExceptionTranslation $translation {
 		get;

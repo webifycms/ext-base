@@ -21,7 +21,8 @@ use Webify\Base\Domain\ValueObject\Email;
 use Webify\Base\Test\Unit\Domain\ValueObject\Example\ExampleEmail;
 
 /**
- * EmailTest tests the functionality of the Email class.
+ * Checks that an email address is accepted only when it is one that could
+ * really be used.
  *
  * @internal
  */
@@ -31,21 +32,18 @@ use Webify\Base\Test\Unit\Domain\ValueObject\Example\ExampleEmail;
 final class EmailTest extends TestCase
 {
 	/**
-	 * Faker generator for creating realistic test data.
+	 * Makes up email addresses that look like the real thing.
 	 */
 	private Generator $faker;
 
 	/**
-	 * Set up the test fixture.
+	 * {@inheritDoc}
 	 */
 	protected function setUp(): void
 	{
 		$this->faker = Factory::create();
 	}
 
-	/**
-	 * Test creating an email instance from a valid email string.
-	 */
 	#[Test]
 	public function testFromStringCreatesInstance(): void
 	{
@@ -54,9 +52,6 @@ final class EmailTest extends TestCase
 		self::assertInstanceOf(ExampleEmail::class, $email);
 	}
 
-	/**
-	 * Test that email addresses are converted to lowercase.
-	 */
 	#[Test]
 	public function testFromStringConvertsToLowercase(): void
 	{
@@ -65,9 +60,6 @@ final class EmailTest extends TestCase
 		self::assertSame('test@example.com', $email->toNative());
 	}
 
-	/**
-	 * Test that surrounding whitespace is trimmed from email addresses.
-	 */
 	#[Test]
 	public function testFromStringTrimsWhitespace(): void
 	{
@@ -76,9 +68,6 @@ final class EmailTest extends TestCase
 		self::assertSame('test@example.com', $email->toNative());
 	}
 
-	/**
-	 * Test that toNative returns the original email string.
-	 */
 	#[Test]
 	public function testToNativeReturnsEmailString(): void
 	{
@@ -87,9 +76,6 @@ final class EmailTest extends TestCase
 		self::assertSame($emailString, $email->toNative());
 	}
 
-	/**
-	 * Test string conversion via the __toString magic method.
-	 */
 	#[Test]
 	public function testToStringMagicMethod(): void
 	{
@@ -98,9 +84,6 @@ final class EmailTest extends TestCase
 		self::assertSame($emailString, (string) $email);
 	}
 
-	/**
-	 * Test valid email with a common domain.
-	 */
 	#[Test]
 	public function testValidEmailWithCommonDomain(): void
 	{
@@ -109,9 +92,6 @@ final class EmailTest extends TestCase
 		self::assertSame($emailString, $email->toNative());
 	}
 
-	/**
-	 * Test valid email with a subdomain.
-	 */
 	#[Test]
 	public function testValidEmailWithSubdomain(): void
 	{
@@ -120,9 +100,6 @@ final class EmailTest extends TestCase
 		self::assertSame('user@mail.example.com', $email->toNative());
 	}
 
-	/**
-	 * Test valid email with plus addressing (sub-addressing).
-	 */
 	#[Test]
 	public function testValidEmailWithPlusAddressing(): void
 	{
@@ -131,9 +108,6 @@ final class EmailTest extends TestCase
 		self::assertSame('user+tag@example.com', $email->toNative());
 	}
 
-	/**
-	 * Test valid email with a dot in the local part.
-	 */
 	#[Test]
 	public function testValidEmailWithDotInLocalPart(): void
 	{
@@ -142,9 +116,6 @@ final class EmailTest extends TestCase
 		self::assertSame('first.last@example.com', $email->toNative());
 	}
 
-	/**
-	 * Test that an empty string throws an exception.
-	 */
 	#[Test]
 	public function testFromStringThrowsForEmptyValue(): void
 	{
@@ -153,9 +124,6 @@ final class EmailTest extends TestCase
 		ExampleEmail::fromString('');
 	}
 
-	/**
-	 * Test that a whitespace-only string throws an exception.
-	 */
 	#[Test]
 	public function testFromStringThrowsForWhitespaceOnly(): void
 	{
@@ -164,9 +132,6 @@ final class EmailTest extends TestCase
 		ExampleEmail::fromString('   ');
 	}
 
-	/**
-	 * Test that an invalid email format throws an exception.
-	 */
 	#[Test]
 	public function testFromStringThrowsForInvalidEmailFormat(): void
 	{
@@ -175,9 +140,6 @@ final class EmailTest extends TestCase
 		ExampleEmail::fromString('not-an-email');
 	}
 
-	/**
-	 * Test that an email missing the @ symbol throws an exception.
-	 */
 	#[Test]
 	public function testFromStringThrowsForMissingAtSymbol(): void
 	{
@@ -186,9 +148,6 @@ final class EmailTest extends TestCase
 		ExampleEmail::fromString('example.com');
 	}
 
-	/**
-	 * Test that an email missing the local part throws an exception.
-	 */
 	#[Test]
 	public function testFromStringThrowsForMissingLocalPart(): void
 	{
@@ -197,9 +156,6 @@ final class EmailTest extends TestCase
 		ExampleEmail::fromString('@example.com');
 	}
 
-	/**
-	 * Test that an email missing the domain throws an exception.
-	 */
 	#[Test]
 	public function testFromStringThrowsForMissingDomain(): void
 	{
@@ -208,9 +164,6 @@ final class EmailTest extends TestCase
 		ExampleEmail::fromString('test@');
 	}
 
-	/**
-	 * Test that an email exceeding the maximum length throws an exception.
-	 */
 	#[Test]
 	public function testFromStringThrowsForEmailExceedingMaxLength(): void
 	{
@@ -220,9 +173,6 @@ final class EmailTest extends TestCase
 		ExampleEmail::fromString($longLocalPart . '@example.com');
 	}
 
-	/**
-	 * Test that tempmail.com is blocked.
-	 */
 	#[Test]
 	public function testBlockedDomainTempmail(): void
 	{
@@ -232,9 +182,6 @@ final class EmailTest extends TestCase
 		ExampleEmail::fromString('test@tempmail.com');
 	}
 
-	/**
-	 * Test that mailinator.com is blocked.
-	 */
 	#[Test]
 	public function testBlockedDomainMailinator(): void
 	{
@@ -244,9 +191,6 @@ final class EmailTest extends TestCase
 		ExampleEmail::fromString('test@mailinator.com');
 	}
 
-	/**
-	 * Test that guerrillamail.com is blocked.
-	 */
 	#[Test]
 	public function testBlockedDomainGuerrillamail(): void
 	{
@@ -256,9 +200,6 @@ final class EmailTest extends TestCase
 		ExampleEmail::fromString('test@guerrillamail.com');
 	}
 
-	/**
-	 * Test that two email instances with the same value are considered equal.
-	 */
 	#[Test]
 	public function testEmailValueObjectEquality(): void
 	{

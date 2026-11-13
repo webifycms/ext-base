@@ -21,12 +21,13 @@ use function implode;
 use function sprintf;
 
 /**
- * Exception thrown for when view file is not found.
+ * Raised when a template file cannot be found.
  */
 final class TemplateNotFoundException extends RuntimeException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * Private so that every instance is made by one of the factory methods
+	 * below, which attach the translation key the error page needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -39,7 +40,7 @@ final class TemplateNotFoundException extends RuntimeException implements Transl
 	}
 
 	/**
-	 * Factory method to initiate when the view file is not found.
+	 * The named page does not exist.
 	 *
 	 * @param string $view the given view which is not found
 	 */
@@ -56,12 +57,11 @@ final class TemplateNotFoundException extends RuntimeException implements Transl
 	}
 
 	/**
-	 * Factory method for when the active theme declares a layout it does not ship.
+	 * The active theme declares a layout it does not ship.
 	 *
-	 * A theme's declared layout is its own chrome, resolved inside the theme only,
-	 * so a miss cannot fall back to another source: it is a hard error, and the
-	 * theme that made the claim is named because no other source was ever a
-	 * candidate.
+	 * A theme's own layout is found inside that theme only, so a miss cannot
+	 * fall back to another place: it is a clear failure, and the theme is
+	 * named because no other place was ever a candidate.
 	 *
 	 * @param string $layout  the layout name the theme declared
 	 * @param string $themeId the id of the theme that declared it
@@ -83,11 +83,12 @@ final class TemplateNotFoundException extends RuntimeException implements Transl
 	}
 
 	/**
-	 * Factory method for when a named layout is not found in any of its candidate sources.
+	 * The named layout is not in any of the places that were checked.
 	 *
-	 * A named layout is owner-scoped chrome, resolved against the view's owner and then
-	 * the theme chain, so a miss names the layout and every root that was consulted —
-	 * there is no single directory to blame the way {@see self::forFragment()} can.
+	 * A named layout is found in the view's own owner and then in the theme
+	 * chain, so a miss names the layout and every folder that was searched —
+	 * there is no single folder to point at, the way
+	 * {@see self::forFragment()} can.
 	 *
 	 * @param string       $layout  the layout name that was requested
 	 * @param list<string> $sources the template roots that were searched, in order
@@ -107,11 +108,12 @@ final class TemplateNotFoundException extends RuntimeException implements Transl
 	}
 
 	/**
-	 * Factory method for when a layout name cannot address a layout at all.
+	 * The name given cannot name a layout.
 	 *
-	 * Layouts live in the fixed `layouts/` folder, so a bare name maps inside it and a
-	 * namespaced name must include that folder. Anything else would let a layout name
-	 * address a view path, which the fixed folder exists to prevent.
+	 * Layouts live in the fixed `layouts/` folder, so a plain name maps inside
+	 * it and a name with a folder in it has to include it. Anything else would
+	 * let a layout name point at an ordinary page, which is what the fixed
+	 * folder exists to prevent.
 	 *
 	 * @param string $name the layout name that was refused
 	 */
@@ -133,12 +135,12 @@ final class TemplateNotFoundException extends RuntimeException implements Transl
 	}
 
 	/**
-	 * Factory method to initiate when a fragment is not found beside the template that
-	 * asked for it.
+	 * The fragment was not found next to the template that asked for it.
 	 *
-	 * The directory is named because, with a fragment resolved purely relatively, a
-	 * miss is nearly always a question about *which* directory was searched rather
-	 * than about the name. {@see self::forView()} has nowhere to put that answer.
+	 * The folder is named because, with a fragment found only by its relative
+	 * path, a miss is nearly always a question about *which* folder was
+	 * searched rather than about the name. {@see self::forView()} has nowhere
+	 * to put that answer.
 	 *
 	 * @param string $path      the fragment path that was looked for
 	 * @param string $directory the directory of the including template, which is the
@@ -157,11 +159,12 @@ final class TemplateNotFoundException extends RuntimeException implements Transl
 	}
 
 	/**
-	 * Factory method for when a fragment path is not relative to its includer.
+	 * The fragment path was not relative to the template asking for it.
 	 *
-	 * A fragment is resolved inside one directory, so a `..` segment or a leading `/`
-	 * is not a longer path to the same place: it is a request to leave the context
-	 * that owns the fragment, which is exactly what a fragment may not do.
+	 * A fragment is found inside one folder, so a `..` segment or a leading `/`
+	 * is not a longer way to the same place: it is a request to leave the
+	 * place that owns the fragment, which is exactly what a fragment may not
+	 * do.
 	 *
 	 * @param string $templatePath the fragment path that was refused
 	 */

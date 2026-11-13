@@ -13,14 +13,14 @@ declare(strict_types=1);
 
 namespace Webify\Base\Test\Unit\Infrastructure\Container\Example;
 
-use Webify\Base\Infrastructure\Contract\Provider\ServiceProviderInterface;
+use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 
 /**
  * ExampleServiceProvider class for testing purposes.
  *
  * @internal
  */
-final class ServiceProvider implements ServiceProviderInterface
+final class Service implements ServiceInterface
 {
 	/**
 	 * {@inheritDoc}

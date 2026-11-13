@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Webify\Base\Test\Unit\Infrastructure\Theme\Example\Active;
 
-use Webify\Base\Infrastructure\Contract\Provider\ProviderInterface;
+use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 
 /**
  * Example theme service provider fixture — declared by the example active
@@ -21,7 +21,7 @@ use Webify\Base\Infrastructure\Contract\Provider\ProviderInterface;
  *
  * @internal
  */
-final class ExampleActiveProvider implements ProviderInterface
+final class ExampleActiveServiceProvider implements ServiceInterface
 {
 	/**
 	 * {@inheritDoc}

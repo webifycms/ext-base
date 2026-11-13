@@ -14,36 +14,26 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\ValueObject;
 
 /**
- * TemplatePath value object class.
+ * The location of a template file inside the template folders.
  *
- * Represents the template path.
+ * The path is kept as it was given, with no cleaning or checking, because the
+ * kernel decides later which folder the file is looked up in. Storing the value
+ * untouched keeps that decision in one place.
  */
 final readonly class TemplatePath
 {
-	/**
-	 * The constructor.
-	 */
 	private function __construct(private string $value) {}
 
-	/**
-	 * Converts the object to its string representation.
-	 */
 	public function __toString(): string
 	{
 		return $this->value;
 	}
 
-	/**
-	 * Factory method to create a template path value object from a string.
-	 */
 	public static function fromString(string $value): self
 	{
 		return new self($value);
 	}
 
-	/**
-	 * Converts the object to its native string representation.
-	 */
 	public function toNative(): string
 	{
 		return $this->value;

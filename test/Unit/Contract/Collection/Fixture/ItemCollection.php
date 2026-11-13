@@ -16,7 +16,7 @@ namespace Webify\Base\Test\Unit\Contract\Collection\Fixture;
 use Webify\Base\Contract\Collection\Collection;
 
 /**
- * ItemCollection class.
+ * A collection that only accepts the small things used in the tests.
  *
  * @extends Collection<Item>
  */

@@ -14,17 +14,18 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\ValueObject;
 
 /**
- * The aggregate ID value object base class.
+ * The identifier of a single record, such as a user or a post.
  *
- * This only accepts ULIDs that stand for Universally Unique Lexicographically Sortable Identifier,
- * which is a 128-bit identifier designed to be unique and sortable based on the time of creation.
- * It combines a timestamp with a random component, allowing for efficient indexing and retrieval
- * in databases and distributed systems.
+ * The identifier is a ULID — a 26-character code built from the moment the
+ * record was created plus a random part, which makes it unique and makes
+ * records sort in the order they were created. Because the code is fixed at
+ * 26 characters and may only use certain letters, a wrong identifier is
+ * refused rather than stored.
  */
 abstract readonly class AggregateId
 {
 	/**
-	 * The ULID specification regex pattern:
+	 * The pattern an identifier has to match:
 	 * - Must be exactly 26 characters.
 	 * - First character must be 0-7 (to prevent overflow).
 	 * - Uses Base32 (excludes I, L, O, U to avoid ambiguity and accidental profanity).
@@ -32,12 +33,13 @@ abstract readonly class AggregateId
 	private const string REGEX_PATTERN = '/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i';
 
 	/**
-	 * The native string value of the aggregate ID.
+	 * The identifier as plain text, always in capital letters.
 	 */
 	private string $value;
 
 	/**
-	 * The constructor.
+	 * The identifier is only built through the factory method, so that every
+	 * identifier goes through the same check.
 	 */
 	final public function __construct(
 		string $value
@@ -49,45 +51,37 @@ abstract readonly class AggregateId
 		$this->value = strtoupper($value);
 	}
 
-	/**
-	 * String representation of the aggregate ID.
-	 */
 	public function __toString(): string
 	{
 		return $this->value;
 	}
 
-	/**
-	 * Get the native string value of the aggregate ID.
-	 */
 	public function toNative(): string
 	{
 		return $this->value;
 	}
 
 	/**
-	 * Equality check based on the value.
+	 * Tells whether the two identifiers point at the same record.
 	 */
 	public function equals(AggregateId $other): bool
 	{
 		return $this->toNative() === $other->toNative();
 	}
 
-	/**
-	 * Factory method to create a new instance from a string.
-	 */
 	public static function fromString(string $value): static
 	{
 		return new static($value);
 	}
 
 	/**
-	 * Throws a domain-specific exception when validation fails.
+	 * Raises the error the subclass chose for an identifier that breaks the
+	 * rule.
 	 */
 	abstract protected function throwException(string $value): never;
 
 	/**
-	 * Validates if the value perfectly matches the ULID specification.
+	 * Tells whether the value matches the pattern an identifier has to follow.
 	 */
 	private function isValid(string $value): bool
 	{

@@ -16,20 +16,25 @@ namespace Webify\Base\Infrastructure\Exception;
 use RuntimeException;
 use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
-use Webify\Base\Infrastructure\Contract\{TemplateRendererInterface, ViewInterface};
+use Webify\Base\Infrastructure\Contract\Template\RendererInterface;
+use Webify\Base\Infrastructure\Contract\View\ViewInterface;
 
 /**
- * Exception thrown when a fragment is asked for with no template being rendered to
- * resolve it against, which {@see TemplateRendererInterface::partial()} does.
+ * Raised when a fragment is asked for while no template is being built.
  *
- * Deliberately its own type rather than a reuse of {@see NestedRenderException}: nothing
- * is nested here, and widening a `catch` on that one to cover this would silently widen
- * error handling for the case it was written for.
+ * {@see RendererInterface::partial()} finds a fragment next to the
+ * file that asks for it, so when no file is being built there is nothing to
+ * look beside.
+ *
+ * It is a type of its own rather than a reuse of {@see NestedRenderException}:
+ * nothing is nested here, and catching that one to cover this would quietly
+ * widen the error handling written for the other case.
  */
 final class PartialWithoutTemplateException extends RuntimeException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * Private so that every instance is made by one of the factory methods
+	 * below, which attach the translation key the error page needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -42,13 +47,12 @@ final class PartialWithoutTemplateException extends RuntimeException implements 
 	}
 
 	/**
-	 * Factory method for when {@see ViewInterface::partial()} is called with no
-	 * template currently being rendered.
+	 * A fragment was asked for while no template was being built.
 	 *
-	 * A fragment path is relative to the file that asks for it, so with nothing
-	 * rendering there is no directory to resolve it against. Calling this from a
-	 * controller is the usual cause: there, {@see ViewInterface::render()} is the call
-	 * that makes sense.
+	 * A fragment is found next to the file that asks for it, so with nothing
+	 * being built there is no folder to look in. Calling this from a
+	 * controller is the usual cause: there, {@see ViewInterface::render()} is
+	 * the call that makes sense.
 	 *
 	 * @param string $template the fragment path that could not be resolved
 	 */

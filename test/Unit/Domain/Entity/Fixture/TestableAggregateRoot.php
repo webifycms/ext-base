@@ -17,12 +17,15 @@ use Webify\Base\Domain\Entity\AggregateRoot;
 use Webify\Base\Domain\Event\DomainEventInterface;
 
 /**
- * SampleAggregateRoot is a sample aggregate root for testing purposes.
+ * A record for the tests to use.
+ *
+ * Writing a note is kept inside the real class, so this one makes it reachable
+ * from the test.
  */
 final class TestableAggregateRoot extends AggregateRoot
 {
 	/**
-	 * Records a domain event to the event stream for later handling or persistence.
+	 * {@inheritDoc}
 	 *
 	 * @param DomainEventInterface $event the domain event to be recorded
 	 */

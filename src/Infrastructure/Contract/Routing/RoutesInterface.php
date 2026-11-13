@@ -14,12 +14,12 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Contract\Routing;
 
 /**
- * Contract for routes.
+ * A set of routes that can be added to the router.
  */
 interface RoutesInterface
 {
 	/**
-	 * Register the routes.
+	 * Adds the routes to the given router.
 	 */
 	public function register(RouterInterface $router): void;
 }

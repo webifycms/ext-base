@@ -20,7 +20,7 @@ use Webify\Base\Infrastructure\Container\Definitions\{
 	LoggingDefinitions,
 	ServiceDefinitions,
 };
-use Webify\Base\Infrastructure\Contract\Provider\ServiceProviderInterface;
+use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 
 /**
  * The provider that gives the application its built-in services.
@@ -33,7 +33,7 @@ use Webify\Base\Infrastructure\Contract\Provider\ServiceProviderInterface;
  * of the application itself is a separate step, run through the
  * `assets:publish` console command.
  */
-final class ServiceProvider implements ServiceProviderInterface
+final class Service implements ServiceInterface
 {
 	/**
 	 * {@inheritDoc}

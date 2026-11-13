@@ -16,7 +16,10 @@ namespace Webify\Base\Domain\ValueObject;
 use Webify\Base\Domain\Exception\InvalidExtensionSlugException;
 
 /**
- * Value object represents extension slug.
+ * The short lowercase name of an extension, such as `ext-admin`.
+ *
+ * It follows the same rule as every other slug in the system, so it is safe to
+ * use in a web address and in a folder name.
  */
 final readonly class ExtensionSlug extends Slug
 {

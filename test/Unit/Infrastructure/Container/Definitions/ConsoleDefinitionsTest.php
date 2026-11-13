@@ -17,7 +17,8 @@ use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application as ConsoleApplication;
 use Webify\Base\Infrastructure\Container\Definitions\ConsoleDefinitions;
-use Webify\Base\Infrastructure\Contract\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\Kernel\ConsoleInterface;
 
 /**
  * ConsoleDefinitionsTest tests the console definitions group.
@@ -45,6 +46,6 @@ final class ConsoleDefinitionsTest extends TestCase
 		$definitions = ConsoleDefinitions::getDefinitions();
 
 		self::assertArrayHasKey(ConsoleApplication::class, $definitions);
-		self::assertArrayHasKey('consoleKernel', $definitions);
+		self::assertArrayHasKey(ConsoleInterface::class, $definitions);
 	}
 }

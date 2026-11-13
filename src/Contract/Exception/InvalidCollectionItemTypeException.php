@@ -17,12 +17,14 @@ use InvalidArgumentException;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Thrown when an item of an invalid type is added to a collection.
+ * Thrown when an item of the wrong kind is added to a collection.
  */
-final class InvalidCollectionItemTypeException extends InvalidArgumentException implements TranslatableExceptionInterface
+final class InvalidCollectionItemTypeException extends InvalidArgumentException implements
+	TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * The exception is only built through {@see forInvalidItemType()}, so that
+	 * it always carries the wording the message needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -35,7 +37,8 @@ final class InvalidCollectionItemTypeException extends InvalidArgumentException 
 	}
 
 	/**
-	 * Factory method for creating an instance of the exception when an invalid type is encountered.
+	 * Builds the exception for an item of the wrong kind, naming the kind that
+	 * was expected and the kind that was given.
 	 *
 	 * @param string $classname    the name of the collection class where the type violation occurred
 	 * @param string $expectedType the expected type of the item

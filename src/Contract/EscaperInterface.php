@@ -14,11 +14,12 @@ declare(strict_types=1);
 namespace Webify\Base\Contract;
 
 /**
- * EscaperInterface escapes untrusted strings for safe HTML output.
+ * Turns text that came from somewhere else into markup that is safe to put
+ * inside an HTML page.
  *
- * It is a common, layer-agnostic contract — not owned by theming — so any
- * renderer, helper, or extension can rely on it without touching the theme
- * stack.
+ * Every part of the site can use this, so templates, helpers and extensions
+ * all escape text the same way without having to know where the escaping
+ * comes from.
  */
 interface EscaperInterface
 {

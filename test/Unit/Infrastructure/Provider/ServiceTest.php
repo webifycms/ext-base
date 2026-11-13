@@ -20,25 +20,25 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Application as ConsoleApplication;
 use Webify\Base\Domain\Event\DomainEventPublisherInterface;
 use Webify\Base\Infrastructure\Contract\Assets\PublisherInterface;
-use Webify\Base\Infrastructure\Contract\Provider\ServiceProviderInterface;
+use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 use Webify\Base\Infrastructure\Provider\Service;
 
 /**
- * BaseServiceTest tests the functionality of the BaseService class.
+ * The kernel's base provider hands the container every definition group.
  *
  * @internal
  */
 #[CoversClass(Service::class)]
 #[CoversMethod(Service::class, 'getDefinitions')]
-final class BaseServiceTest extends TestCase
+final class ServiceTest extends TestCase
 {
 	/**
-	 * Test that the provider implements ServiceProviderInterface.
+	 * The provider fits the contract.
 	 */
 	#[Test]
 	public function testImplementsInterfaces(): void
 	{
-		self::assertInstanceOf(ServiceProviderInterface::class, new Service());
+		self::assertInstanceOf(ServiceInterface::class, new Service());
 	}
 
 	/**

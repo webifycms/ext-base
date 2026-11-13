@@ -19,12 +19,13 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Exception thrown when a secure token generation fails.
+ * Thrown when a secret string, such as an access token, could not be produced.
  */
 final class SecureTokenGenerationFailedException extends RuntimeException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * The exception is only built through {@see create()}, so that it always
+	 * carries the wording the message needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -39,7 +40,8 @@ final class SecureTokenGenerationFailedException extends RuntimeException implem
 	}
 
 	/**
-	 * Factory method to initiate this with a default message.
+	 * Builds the exception for a failed attempt, keeping the original failure so
+	 * that the reason for it is not lost.
 	 */
 	public static function create(Throwable $throwable): SecureTokenGenerationFailedException
 	{

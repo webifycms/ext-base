@@ -11,13 +11,13 @@
  */
 declare(strict_types=1);
 
-namespace Webify\Base\Test\Unit\Infrastructure\Service;
+namespace Webify\Base\Test\Unit\Infrastructure\Service\Theme;
 
 use DI\ContainerBuilder;
 use PHPUnit\Framework\Attributes\{CoversClass, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\Provider\ServiceProviderInterface;
+use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 use Webify\Base\Infrastructure\Contract\Theme\{ResolverInterface, ThemeInterface};
 use Webify\Base\Infrastructure\Environment\{Environment, Type};
 use Webify\Base\Infrastructure\Service\{Application, Config};
@@ -34,7 +34,7 @@ use function uniqid;
 use function unlink;
 
 /**
- * ThemeLoaderTest tests the functionality of the ThemeLoader service.
+ * Proves how the theme loader finds a configured theme by id or path.
  *
  * @internal
  */
@@ -44,7 +44,7 @@ use function unlink;
 #[UsesClass(Environment::class)]
 #[UsesClass(Type::class)]
 #[UsesClass(ContainerBuilder::class)]
-#[UsesClass(ServiceProviderInterface::class)]
+#[UsesClass(ServiceInterface::class)]
 #[UsesClass(ThemeInterface::class)]
 #[UsesClass(Theme::class)]
 #[UsesClass(ThemeConfig::class)]
@@ -92,7 +92,7 @@ final class LoaderTest extends TestCase
 		$container = $builder->build();
 
 		self::assertCount(1, $app->getProviders());
-		self::assertInstanceOf(ServiceProviderInterface::class, $app->getProviders()[0]);
+		self::assertInstanceOf(ServiceInterface::class, $app->getProviders()[0]);
 		self::assertSame(['active.definition' => 'active-value'], $app->getProviders()[0]->getDefinitions());
 		self::assertSame($resolver, $container->get(ResolverInterface::class));
 		self::assertSame($activeTheme, $container->get(ThemeInterface::class));

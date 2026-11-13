@@ -15,14 +15,14 @@ namespace Webify\Base\Test\Unit\Infrastructure\Container\Example;
 
 use Webify\Base\Domain\ValueObject\TemplatePath;
 use Webify\Base\Infrastructure\Contract\Extension\ExtensionInterface;
-use Webify\Base\Infrastructure\Contract\Provider\AssetsProviderInterface;
+use Webify\Base\Infrastructure\Contract\Provider\AssetsInterface;
 
 /**
  * Example extension class for testing purposes.
  *
  * @internal
  */
-final class ExampleExtension implements ExtensionInterface
+final class Extension implements ExtensionInterface
 {
 	/**
 	 * {@inheritDoc}
@@ -49,7 +49,7 @@ final class ExampleExtension implements ExtensionInterface
 	public function getProviders(): array
 	{
 		return [
-			new ExampleExtensionServiceProvider(),
+			new ExtensionServiceProvider(),
 		];
 	}
 
@@ -88,7 +88,7 @@ final class ExampleExtension implements ExtensionInterface
 	/**
 	 * {@inheritdoc}
 	 */
-	public function getAssetsProvider(): ?AssetsProviderInterface
+	public function getAssetsProvider(): ?AssetsInterface
 	{
 		return null;
 	}
@@ -98,6 +98,6 @@ final class ExampleExtension implements ExtensionInterface
 	 */
 	public function getBootstrappers(): array
 	{
-		// TODO: Implement getBootstrappers() method.
+		return [];
 	}
 }

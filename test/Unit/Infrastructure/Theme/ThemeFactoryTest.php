@@ -16,7 +16,8 @@ namespace Webify\Base\Test\Unit\Infrastructure\Theme;
 use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Infrastructure\Exception\ThemeException;
-use Webify\Base\Infrastructure\Service\{Config, ThemeConfig};
+use Webify\Base\Infrastructure\Service\Config;
+use Webify\Base\Infrastructure\Service\Theme\Config as ThemeConfig;
 use Webify\Base\Infrastructure\Theme\{Theme, ThemeFactory, ThemeManifestValidator};
 
 use function file_put_contents;

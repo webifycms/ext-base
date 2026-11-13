@@ -16,10 +16,11 @@ namespace Webify\Base\Infrastructure\Helper;
 use Webify\Base\Contract\EscaperInterface;
 
 /**
- * The default HTML escaper.
+ * The escaper used when the application does not choose one.
  *
- * Converts special characters to HTML entities with `htmlspecialchars`,
- * covering both single and double quotes (ENT_QUOTES) in UTF-8.
+ * It replaces the characters that mean something in HTML with the text that
+ * stands for them instead, covering both kinds of quote, and reads the text
+ * as UTF-8.
  */
 final readonly class Escaper implements EscaperInterface
 {

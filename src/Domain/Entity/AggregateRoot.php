@@ -16,19 +16,24 @@ namespace Webify\Base\Domain\Entity;
 use Webify\Base\Domain\Event\DomainEventInterface;
 
 /**
- * The aggregate root base class.
+ * The starting point for the main records a package owns, such as a user or an
+ * order.
+ *
+ * A record writes down what happened to it as it changes, for example "a user
+ * was registered". The notes are kept on the record until something outside it
+ * collects them, which is how the rest of the system learns about the change.
  */
 abstract class AggregateRoot
 {
 	/**
-	 * The recorded domain events list.
+	 * The notes about what has happened, in the order they happened.
 	 *
 	 * @var DomainEventInterface[]
 	 */
 	private array $domainEvents = [];
 
 	/**
-	 * Get domain events.
+	 * Returns the notes about what has happened, without clearing them.
 	 *
 	 * @return DomainEventInterface[]
 	 */
@@ -38,7 +43,10 @@ abstract class AggregateRoot
 	}
 
 	/**
-	 * Clear all the domain events.
+	 * Hands back the notes about what has happened and then forgets them.
+	 *
+	 * Emptying the list is what stops the same note being passed on twice when
+	 * the record is saved again later.
 	 *
 	 * @return DomainEventInterface[]
 	 */
@@ -51,7 +59,7 @@ abstract class AggregateRoot
 	}
 
 	/**
-	 * Record an event.
+	 * Writes down that something happened on this record.
 	 */
 	protected function recordDomainEvent(DomainEventInterface $event): void
 	{

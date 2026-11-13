@@ -17,7 +17,7 @@ use ValueError;
 use Webify\Base\Infrastructure\Exception\ApplicationEnvironmentException;
 
 /**
- * The environment type.
+ * The two environments a site can run in.
  */
 enum Type: string
 {
@@ -25,7 +25,7 @@ enum Type: string
 	case Development = 'development';
 
 	/**
-	 * Checks if the environment is production.
+	 * Whether this is the production environment.
 	 */
 	public function isProduction(): bool
 	{
@@ -33,7 +33,7 @@ enum Type: string
 	}
 
 	/**
-	 * Checks if the environment is development.
+	 * Whether this is the development environment.
 	 */
 	public function isDevelopment(): bool
 	{
@@ -41,7 +41,8 @@ enum Type: string
 	}
 
 	/**
-	 * Factory method to create an environment type from a string.
+	 * The environment named in the settings, or an error when the name is
+	 * neither of the two.
 	 */
 	public static function fromString(string $value): self
 	{

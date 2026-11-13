@@ -18,12 +18,13 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Exception thrown for application path/config errors.
+ * Raised when a folder the application needs is missing or unusable.
  */
 final class ApplicationException extends RuntimeException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * Private so that every instance is made by one of the factory methods
+	 * below, which attach the translation key the error page needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -36,7 +37,7 @@ final class ApplicationException extends RuntimeException implements Translatabl
 	}
 
 	/**
-	 * Factory method to initiate when the application base path is not defined.
+	 * The site's base folder is not set in the settings.
 	 */
 	public static function publicPathNotDefined(): self
 	{
@@ -50,7 +51,8 @@ final class ApplicationException extends RuntimeException implements Translatabl
 	}
 
 	/**
-	 * Factory method to initiate when the application runtime path is not defined.
+	 * The folder for files written while the site runs is not set in the
+	 * settings.
 	 */
 	public static function runtimePathNotDefined(): self
 	{
@@ -64,7 +66,7 @@ final class ApplicationException extends RuntimeException implements Translatabl
 	}
 
 	/**
-	 * Factory method to initiate when the application runtime path is not writable.
+	 * The folder for files written while the site runs cannot be written to.
 	 */
 	public static function runtimePathIsNotWritable(string $path): self
 	{
@@ -79,7 +81,7 @@ final class ApplicationException extends RuntimeException implements Translatabl
 	}
 
 	/**
-	 * Factory method to initiate when failed to create application runtime paths.
+	 * The folders for files written while the site runs could not be created.
 	 */
 	public static function unableToCreateRuntimePaths(): self
 	{
@@ -93,8 +95,8 @@ final class ApplicationException extends RuntimeException implements Translatabl
 	}
 
 	/**
-	 * Factory method to initiate when a container entry holds something other
-	 * than the kernel the application resolves it for.
+	 * A container entry holds something other than the kernel the application
+	 * expects.
 	 *
 	 * @param string $id       the container entry the kernel is resolved from
 	 * @param string $expected the contract the kernel has to implement

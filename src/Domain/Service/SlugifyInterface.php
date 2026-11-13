@@ -14,13 +14,15 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\Service;
 
 /**
- * SlugifyInterface defines the contract for converting strings into URL-friendly slugs.
+ * Turns a piece of text into the short lowercase name that may be used in a
+ * web address.
  */
 interface SlugifyInterface
 {
 	/**
-	 * Converts a given string into a URL-friendly slug by transforming it to lowercase,
-	 * removing special characters, and replacing spaces with hyphens.
+	 * Turns the given text into a short lowercase name by lowering its letters,
+	 * dropping the characters that have no place in a web address, and putting
+	 * hyphens where the spaces were.
 	 *
 	 * @param string $text the input string to be converted into a slug
 	 *

@@ -19,7 +19,8 @@ use Webify\Base\Contract\Exception\InvalidCollectionItemTypeException;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * InvalidCollectionItemTypeExceptionTest tests the functionality of the InvalidCollectionItemTypeException class.
+ * Checks the error raised when something of the wrong kind is put into a
+ * collection.
  *
  * @internal
  */
@@ -28,9 +29,6 @@ use Webify\Base\Contract\Translation\ExceptionTranslation;
 #[UsesClass(ExceptionTranslation::class)]
 final class InvalidCollectionItemTypeExceptionTest extends TestCase
 {
-	/**
-	 * Test the forInvalidItemType factory method creates an exception with the correct message.
-	 */
 	#[Test]
 	public function testForInvalidItemType(): void
 	{

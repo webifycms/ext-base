@@ -17,11 +17,12 @@ use Random\RandomException;
 use Webify\Base\Domain\Exception\SecureTokenGenerationFailedException;
 
 /**
- * The secure token value object base class.
+ * A secret string handed to a client, such as an access token.
  *
- * Represent an opaque, cryptographically random bearer token string handed to a client.
- * The value object wraps the raw token string and enforces a minimum entropy constraint
- * (length ≥ 64 characters) so weak tokens can never be persisted.
+ * The string is produced from the computer's own random source, so it cannot
+ * be guessed and cannot be worked out from an earlier one. It has to be at
+ * least 64 characters long, and a shorter one is refused, so a weak token can
+ * never be stored or handed out.
  */
 abstract readonly class SecureToken
 {
@@ -36,7 +37,8 @@ abstract readonly class SecureToken
 	protected const int LENGTH = 64;
 
 	/**
-	 * Private constructor enforces the use of the factory method.
+	 * The token is only built through the factory method, so that every token
+	 * goes through the same check.
 	 */
 	final public function __construct(
 		private string $value
@@ -46,24 +48,18 @@ abstract readonly class SecureToken
 		}
 	}
 
-	/**
-	 * Converts the object to its string representation.
-	 */
 	public function __toString(): string
 	{
 		return $this->value;
 	}
 
-	/**
-	 * Get the native string value of the access token.
-	 */
 	public function toNative(): string
 	{
 		return $this->value;
 	}
 
 	/**
-	 * Equality check based on the value.
+	 * Tells whether the two tokens are the same.
 	 */
 	public function equals(self $other): bool
 	{
@@ -71,8 +67,8 @@ abstract readonly class SecureToken
 	}
 
 	/**
-	 * Creates a new cryptographically random access token.
-	 * Uses random_bytes() and bin2hex() to produce a 64-character hex token.
+	 * Creates a new random token of 64 characters made up of the digits 0-9
+	 * and the letters a-f.
 	 *
 	 * @throws SecureTokenGenerationFailedException if the random bytes generation fails
 	 */
@@ -85,21 +81,18 @@ abstract readonly class SecureToken
 		}
 	}
 
-	/**
-	 * Factory method to create a new instance from a string.
-	 */
 	public static function fromString(string $value): static
 	{
 		return new static($value);
 	}
 
 	/**
-	 * Throws a domain-specific exception when validation fails.
+	 * Raises the error the subclass chose for a token that breaks the rule.
 	 */
 	abstract protected function throwException(string $value): never;
 
 	/**
-	 * Checks if the current value meets the minimum length requirement.
+	 * Tells whether the token is long enough to be safe to use.
 	 *
 	 * @return bool returns true if the value is valid, otherwise false
 	 */

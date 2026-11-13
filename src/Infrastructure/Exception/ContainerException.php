@@ -19,12 +19,13 @@ use Webify\Base\Contract\Exception\TranslatableExceptionInterface;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Exception thrown for container errors.
+ * Raised when the container of services cannot be built.
  */
 final class ContainerException extends RuntimeException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * Private so that every instance is made by one of the factory methods
+	 * below, which attach the translation key the error page needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -39,7 +40,7 @@ final class ContainerException extends RuntimeException implements TranslatableE
 	}
 
 	/**
-	 * Factory method to initiate when the container failed to build.
+	 * The container of services could not be built.
 	 */
 	public static function buildFailed(Throwable $exception): self
 	{
