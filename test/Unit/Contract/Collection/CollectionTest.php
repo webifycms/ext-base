@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -20,8 +20,11 @@ use Webify\Base\Contract\Collection\Collection;
 use Webify\Base\Contract\Exception\{InvalidCollectionIndexException, InvalidCollectionItemTypeException};
 use Webify\Base\Test\Unit\Contract\Collection\Fixture\{Item, ItemCollection};
 
+use function is_string;
+
 /**
- * CollectionTest tests the functionality of the Collection class.
+ * Checks how a collection behaves: how items are added, taken out, found and
+ * counted.
  *
  * @internal
  */
@@ -46,9 +49,6 @@ use Webify\Base\Test\Unit\Contract\Collection\Fixture\{Item, ItemCollection};
 #[CoversMethod(Collection::class, 'valid')]
 final class CollectionTest extends TestCase
 {
-	/**
-	 * Test creating a collection with items.
-	 */
 	#[Test]
 	public function fromShouldCreateCollectionWithItems(): void
 	{
@@ -60,9 +60,6 @@ final class CollectionTest extends TestCase
 		self::assertSame('two', $collection->get(1)->getValue());
 	}
 
-	/**
-	 * Test creating a collection with an empty array.
-	 */
 	#[Test]
 	public function fromShouldValidateItemType(): void
 	{
@@ -71,9 +68,6 @@ final class CollectionTest extends TestCase
 		ItemCollection::from(self::createInvalidItemArray());
 	}
 
-	/**
-	 * Test adding an item to an existing collection.
-	 */
 	#[Test]
 	public function withShouldReturnNewCollectionWithItem(): void
 	{
@@ -86,9 +80,6 @@ final class CollectionTest extends TestCase
 		self::assertSame('two', $new->get(1)->getValue());
 	}
 
-	/**
-	 * Test adding an invalid item to an existing collection.
-	 */
 	#[Test]
 	public function withShouldRejectInvalidItemType(): void
 	{
@@ -106,9 +97,6 @@ final class CollectionTest extends TestCase
 		$collection->with($invalidItem);
 	}
 
-	/**
-	 * Test removing items from a collection.
-	 */
 	#[Test]
 	public function withoutShouldReturnNewCollectionWithoutMatchingItems(): void
 	{
@@ -123,9 +111,6 @@ final class CollectionTest extends TestCase
 		self::assertCount(2, $result);
 	}
 
-	/**
-	 * Test containing items in a collection.
-	 */
 	#[Test]
 	public function containsShouldReturnTrueWhenPredicateMatches(): void
 	{
@@ -134,9 +119,6 @@ final class CollectionTest extends TestCase
 		self::assertTrue($collection->contains(fn (Item $item): bool => $item->getValue() === 'one'));
 	}
 
-	/**
-	 * Test not containing items in a collection.
-	 */
 	#[Test]
 	public function containsShouldReturnFalseWhenNoMatch(): void
 	{
@@ -145,9 +127,6 @@ final class CollectionTest extends TestCase
 		self::assertFalse($collection->contains(fn (Item $item): bool => $item->getValue() === 'two'));
 	}
 
-	/**
-	 * Test finding items in a collection returns the first matching item.
-	 */
 	#[Test]
 	public function findShouldReturnFirstMatchingItem(): void
 	{
@@ -158,9 +137,6 @@ final class CollectionTest extends TestCase
 		self::assertSame('two', $result->getValue());
 	}
 
-	/**
-	 * Test finding items in a collection returns null when no match.
-	 */
 	#[Test]
 	public function findShouldReturnNullWhenNoMatch(): void
 	{
@@ -170,9 +146,6 @@ final class CollectionTest extends TestCase
 		self::assertNull($result);
 	}
 
-	/**
-	 * Test getting an item from a collection by index.
-	 */
 	#[Test]
 	public function getShouldReturnItemAtIndex(): void
 	{
@@ -182,9 +155,6 @@ final class CollectionTest extends TestCase
 		self::assertSame('two', $collection->get(1)->getValue());
 	}
 
-	/**
-	 * Test throws an exception for an invalid index.
-	 */
 	#[Test]
 	public function getShouldThrowExceptionForInvalidIndex(): void
 	{
@@ -194,9 +164,6 @@ final class CollectionTest extends TestCase
 		$collection->get(5);
 	}
 
-	/**
-	 * Test converting a collection to an array.
-	 */
 	#[Test]
 	public function toArrayShouldReturnAllItems(): void
 	{
@@ -210,9 +177,6 @@ final class CollectionTest extends TestCase
 		self::assertSame($item2, $array[1]);
 	}
 
-	/**
-	 * Test checking if a collection is empty.
-	 */
 	#[Test]
 	public function isEmptyShouldReturnTrueWhenEmpty(): void
 	{
@@ -221,9 +185,6 @@ final class CollectionTest extends TestCase
 		self::assertTrue($collection->isEmpty());
 	}
 
-	/**
-	 * Test checking if a collection is not empty.
-	 */
 	#[Test]
 	public function isEmptyShouldReturnFalseWhenNotEmpty(): void
 	{
@@ -232,9 +193,6 @@ final class CollectionTest extends TestCase
 		self::assertFalse($collection->isEmpty());
 	}
 
-	/**
-	 * Test filtering items in a collection.
-	 */
 	#[Test]
 	public function filterShouldReturnNewCollectionWithFilteredItems(): void
 	{
@@ -253,9 +211,6 @@ final class CollectionTest extends TestCase
 		self::assertSame('three', $result->get(1)->getValue());
 	}
 
-	/**
-	 * Test mapping items in a collection.
-	 */
 	#[Test]
 	public function mapShouldReturnMappedArray(): void
 	{
@@ -266,25 +221,21 @@ final class CollectionTest extends TestCase
 		self::assertSame(['ONE', 'TWO'], $result);
 	}
 
-	/**
-	 * Test reducing items in a collection.
-	 */
 	#[Test]
 	public function reduceShouldReduceToSingleValue(): void
 	{
 		$collection = ItemCollection::from([new Item('one'), new Item('two')]);
 
 		$result = $collection->reduce(
-			fn (mixed $carry, Item $item): string => $carry . $item->getValue(),
+			// Each step is handed whatever the previous step returned, so what
+			// arrives is checked before it is added to.
+			fn (mixed $carry, Item $item): string => (is_string($carry) ? $carry : '') . $item->getValue(),
 			''
 		);
 
 		self::assertSame('onetwo', $result);
 	}
 
-	/**
-	 * Test merging two collections.
-	 */
 	#[Test]
 	public function mergeShouldCombineTwoCollections(): void
 	{
@@ -300,9 +251,6 @@ final class CollectionTest extends TestCase
 		self::assertSame('three', $result->get(2)->getValue());
 	}
 
-	/**
-	 * Test count.
-	 */
 	#[Test]
 	public function countShouldReturnItemCount(): void
 	{
@@ -311,9 +259,6 @@ final class CollectionTest extends TestCase
 		self::assertCount(2, $collection);
 	}
 
-	/**
-	 * Test iterator.
-	 */
 	#[Test]
 	public function iteratorShouldWorkCorrectly(): void
 	{
@@ -329,9 +274,6 @@ final class CollectionTest extends TestCase
 		self::assertSame($item2, $items[1]);
 	}
 
-	/**
-	 * Test rewind.
-	 */
 	#[Test]
 	public function currentShouldReturnCurrentItem(): void
 	{
@@ -344,9 +286,6 @@ final class CollectionTest extends TestCase
 		self::assertSame('two', $collection->current()->getValue());
 	}
 
-	/**
-	 * Test next.
-	 */
 	#[Test]
 	public function keyShouldReturnCurrentIndex(): void
 	{
@@ -359,9 +298,6 @@ final class CollectionTest extends TestCase
 		self::assertSame(1, $collection->key());
 	}
 
-	/**
-	 * Test valid.
-	 */
 	#[Test]
 	public function validShouldReturnFalseWhenPositionIsInvalid(): void
 	{
@@ -375,7 +311,7 @@ final class CollectionTest extends TestCase
 	}
 
 	/**
-	 * Create an invalid item list.
+	 * A list of things that are not items, for the collection to refuse.
 	 *
 	 * @return array<int, stdClass>
 	 */
@@ -385,7 +321,7 @@ final class CollectionTest extends TestCase
 	}
 
 	/**
-	 * Create an invalid item.
+	 * A thing that is not an item, for the collection to refuse.
 	 */
 	private static function createInvalidItem(): stdClass
 	{

@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -14,13 +14,14 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\Contract\Authentication;
 
 /**
- * Data transfer object to hold user information.
+ * The details about a user that signing in needs.
+ *
+ * Only the facts a sign-in check actually uses are kept here, so the code that
+ * checks a password does not have to carry the whole user record around.
  */
 final readonly class UserCredentials
 {
 	/**
-	 * Constructor for initializing the class with user information.
-	 *
 	 * @param string $id                 the identifier of the user
 	 * @param string $email              the email address of the user
 	 * @param string $displayName        the display name of the user

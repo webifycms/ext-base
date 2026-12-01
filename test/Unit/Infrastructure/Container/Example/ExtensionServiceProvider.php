@@ -1,0 +1,32 @@
+<?php
+
+/**
+ * The file is part of the "webifycms/ext-base", WebifyCMS extension package.
+ *
+ * @see https://webifycms.com/extension/base
+ *
+ * @copyright Copyright (c) 2023 - Present WebifyCMS
+ * @license https://webifycms.com/license
+ * @author Mohammed Shifreen <mshifreen@gmail.com>
+ */
+declare(strict_types=1);
+
+namespace Webify\Base\Test\Unit\Infrastructure\Container\Example;
+
+use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
+
+/**
+ * ExampleExtensionServiceProvider class for testing purposes.
+ *
+ * @internal
+ */
+final class ExtensionServiceProvider implements ServiceInterface
+{
+	/**
+	 * {@inheritDoc}
+	 */
+	public function getDefinitions(): array
+	{
+		return ['extension.key' => 'extension.value'];
+	}
+}

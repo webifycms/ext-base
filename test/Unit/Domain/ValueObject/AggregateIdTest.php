@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -20,7 +20,8 @@ use Webify\Base\Domain\ValueObject\AggregateId;
 use Webify\Base\Test\Unit\Domain\ValueObject\Example\ExampleAggregateId;
 
 /**
- * AggregateIdTest tests the functionality of the AggregateId class.
+ * Checks that a record identifier is accepted only in the one form it is
+ * allowed to take.
  *
  * @internal
  */
@@ -33,9 +34,6 @@ use Webify\Base\Test\Unit\Domain\ValueObject\Example\ExampleAggregateId;
 #[UsesClass(ExampleAggregateId::class)]
 final class AggregateIdTest extends TestCase
 {
-	/**
-	 * Test creating a valid aggregate ID.
-	 */
 	#[Test]
 	public function testCreateValidAggregateId(): void
 	{
@@ -45,9 +43,6 @@ final class AggregateIdTest extends TestCase
 		);
 	}
 
-	/**
-	 * Test invalid aggregate ID throws exception.
-	 */
 	#[Test]
 	public function testInvalidAggregateIdThrowsException(): void
 	{
@@ -55,9 +50,6 @@ final class AggregateIdTest extends TestCase
 		$this->createConcreteAggregateId('invalid-id-format');
 	}
 
-	/**
-	 * Test aggregate ID with an invalid first character (must be 0-7).
-	 */
 	#[Test]
 	public function testInvalidFirstCharacterThrowsException(): void
 	{
@@ -65,9 +57,6 @@ final class AggregateIdTest extends TestCase
 		$this->createConcreteAggregateId('81ARZ3NDEKTSV4RRFFQ69G5FAV');
 	}
 
-	/**
-	 * Test to string conversion.
-	 */
 	#[Test]
 	public function testToStringConversion(): void
 	{
@@ -77,9 +66,6 @@ final class AggregateIdTest extends TestCase
 		self::assertSame($value, (string) $aggregateId);
 	}
 
-	/**
-	 * Test to native method.
-	 */
 	#[Test]
 	public function testToNativeMethod(): void
 	{
@@ -89,9 +75,6 @@ final class AggregateIdTest extends TestCase
 		self::assertSame($value, $aggregateId->toNative());
 	}
 
-	/**
-	 * Test equals method with equal IDs.
-	 */
 	#[Test]
 	public function testEqualsWithEqualIds(): void
 	{
@@ -102,9 +85,6 @@ final class AggregateIdTest extends TestCase
 		self::assertTrue($aggregateId1->equals($aggregateId2));
 	}
 
-	/**
-	 * Test equals method with different IDs.
-	 */
 	#[Test]
 	public function testEqualsWithDifferentIds(): void
 	{
@@ -114,9 +94,6 @@ final class AggregateIdTest extends TestCase
 		self::assertFalse($aggregateId1->equals($aggregateId2));
 	}
 
-	/**
-	 * Test from a string factory method.
-	 */
 	#[Test]
 	public function testFromStringFactoryMethod(): void
 	{
@@ -126,9 +103,6 @@ final class AggregateIdTest extends TestCase
 		self::assertSame($value, $aggregateId->toNative());
 	}
 
-	/**
-	 * Test from string converts to uppercase.
-	 */
 	#[Test]
 	public function testFromStringConvertsToUppercase(): void
 	{
@@ -139,9 +113,6 @@ final class AggregateIdTest extends TestCase
 		self::assertSame($expectedValue, $aggregateId->toNative());
 	}
 
-	/**
-	 * Test from string with mixed case converts to uppercase.
-	 */
 	#[Test]
 	public function testFromStringWithMixedCaseConvertsToUppercase(): void
 	{
@@ -153,7 +124,8 @@ final class AggregateIdTest extends TestCase
 	}
 
 	/**
-	 * Create a concrete implementation of AggregateId for testing.
+	 * Builds the kind of identifier the tests use, so that one can be made
+	 * from a string.
 	 */
 	private function createConcreteAggregateId(string $value): AggregateId
 	{
@@ -161,7 +133,7 @@ final class AggregateIdTest extends TestCase
 	}
 
 	/**
-	 * Create a concrete implementation of AggregateId using fromString factory method.
+	 * Builds the kind of identifier the tests use through its string form.
 	 */
 	private function createConcreteAggregateIdFromString(string $value): AggregateId
 	{

@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -14,32 +14,38 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\Contract\Authentication;
 
 /**
- * StrategyInterface defines the contract for authentication strategies.
+ * One way a visitor can sign in.
  *
- * This is the single seam for all authentication mechanisms — built-in (password, code, link)
- * and third-party authenticators.
+ * The CMS has its own ways of signing in — a password, a code sent by text
+ * message, a link sent by email — and other packages can add more. Every one
+ * of them is written as a class that follows this contract, so the sign-in
+ * service can treat them all the same way.
  *
- * A strategy should cover only the INITIATION step of authentication.
+ * A sign-in method only starts the sign-in; it does not finish it.
  *
- * Third-party integrators register a concrete implementation through their extension's service provider.
+ * A package that adds its own way to sign in registers it through its
+ * service provider.
  */
 interface StrategyInterface
 {
 	/**
-	 * Returns the unique identifier of the strategy.
+	 * Returns the name of this sign-in method, such as `password` or
+	 * `magic-link`.
 	 *
-	 * 1. This identifier is used to identify the strategy from the registry.
-	 * 2. It is also used to identify the strategy in the authentication request.
+	 * The name is used in two places: to find the method in the list of
+	 * registered methods, and to say which method the visitor asked for.
 	 */
 	public function getIdentifier(): string;
 
 	/**
-	 * Checks if the strategy supports the given credentials.
+	 * Tells whether this sign-in method is the one that can handle what the
+	 * visitor sent.
 	 */
 	public function isSupported(CredentialsInterface $credentials): bool;
 
 	/**
-	 * Initiate the authentication for the user based on the provided credentials.
+	 * Starts signing the user in with what the visitor sent, for example by
+	 * sending them a code.
 	 *
 	 * @param CredentialsInterface $requestCredentials the credentials used for authentication request
 	 */

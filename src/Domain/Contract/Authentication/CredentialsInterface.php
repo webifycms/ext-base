@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -16,22 +16,28 @@ namespace Webify\Base\Domain\Contract\Authentication;
 use Webify\Base\Contract\KeyValueReaderInterface;
 
 /**
- * Credentials define the contract for authentication credentials.
+ * What the visitor sent in order to sign in.
  */
 interface CredentialsInterface extends KeyValueReaderInterface
 {
 	/**
-	 * Returns the identifier of the authentication strategy.
-	 * This identifier is used to identify the strategy from the registry.
+	 * Returns the name of the sign-in method being used, such as `password` or
+	 * `magic-link`.
+	 *
+	 * The sign-in service looks the method up by this name.
 	 */
 	public function getStrategyIdentifier(): string;
 
 	/**
-	 * Returns the payload of the authentication request.
-	 * The payload contains the credentials required by the authentication strategy.
+	 * Returns the values the visitor sent, such as an email address and a
+	 * password or a one-time code.
 	 *
-	 * 1. In the case of an email/password authentication, the payload should contain the email and password.
-	 * 2. In the case of a 2FA authentication, the payload should contain the code or token.
+	 * Which values are needed depends on the sign-in method:
+	 *
+	 * 1. Signing in with an email address and a password needs the email
+	 *    address and the password.
+	 * 2. Signing in with a second step, such as a code sent by text message,
+	 *    needs that code.
 	 *
 	 * @return array<string, mixed>
 	 */

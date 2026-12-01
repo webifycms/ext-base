@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -20,29 +20,34 @@ use DateTimeZone;
 use Webify\Base\Domain\Exception\DateTimeException;
 
 /**
- * The DateTime value object class.
+ * A moment in time, together with the rules for reading and writing it.
+ *
+ * The value itself never changes: asking for the same moment in another
+ * timezone or in another written form gives back a new object and leaves this
+ * one as it was.
  */
 final readonly class DateTime
 {
 	/**
-	 * Default timezone.
+	 * The timezone used when none is given.
 	 */
 	private const string DEFAULT_TIMEZONE = 'UTC';
 
 	/**
-	 * Default format.
+	 * How a date and time are written when no other way is asked for.
 	 */
 	private const string DEFAULT_FORMAT = 'Y-m-d H:i:s';
 
 	/**
-	 * The private constructor enforces to use factory methods to initiate this object.
+	 * The moment is only built through the factory methods, so that every date
+	 * and time is created the same way.
 	 */
 	private function __construct(
 		private DateTimeImmutable $value
 	) {}
 
 	/**
-	 * A factory method to create a new DateTime object with the current date and time.
+	 * Returns the current date and time, in UTC.
 	 *
 	 * @throws DateTimeException if unable to create DateTime object with the current datetime and default timezone
 	 */
@@ -61,7 +66,7 @@ final readonly class DateTime
 	}
 
 	/**
-	 * A factory method to create a new DateTime object from a native DateTimeImmutable instance.
+	 * Wraps a date and time that was created elsewhere.
 	 */
 	public static function fromNative(DateTimeImmutable $value): static
 	{
@@ -69,7 +74,9 @@ final readonly class DateTime
 	}
 
 	/**
-	 * A factory method to create a new DateTime object from a string representation of date and time.
+	 * Reads a date and time written as text, such as `2024-01-01 12:00:00`.
+	 *
+	 * Without a timezone the time is read as UTC.
 	 *
 	 * @param string      $datetime The date and time string (e.g., '2024-01-01 12:00:00').
 	 * @param null|string $timezone Optional timezone (e.g., 'Asia/Colombo'). Defaults to UTC if not provided.
@@ -99,7 +106,7 @@ final readonly class DateTime
 	}
 
 	/**
-	 * A factory method to create a new DateTime object from a Unix timestamp.
+	 * Builds a date and time from the number of seconds since 1 January 1970.
 	 *
 	 * @param int $timestamp the Unix timestamp (number of seconds since January 1, 1970)
 	 *
@@ -113,7 +120,8 @@ final readonly class DateTime
 	}
 
 	/**
-	 * Get the native DateTimeImmutable value.
+	 * Returns the date and time itself, for handing to code that works with
+	 * dates directly.
 	 *
 	 * @return DateTimeImmutable the native DateTimeImmutable instance
 	 */
@@ -123,9 +131,10 @@ final readonly class DateTime
 	}
 
 	/**
-	 * Converts the DateTime to a different timezone.
-	 * Will re-normalize to the default timezone internally
-	 * and return a new instance (immutability preserved) in the given timezone.
+	 * Returns the same moment written in a different timezone.
+	 *
+	 * The moment itself does not change — only the hour and minute shown do —
+	 * so the value this was called on is left untouched.
 	 *
 	 * @param string $timezone the target timezone (e.g., 'Asia/Colombo')
 	 *
@@ -143,7 +152,11 @@ final readonly class DateTime
 	}
 
 	/**
-	 * Format the date and time using a specified format string.
+	 * Writes the date and time as text in the given style, such as `Y-m-d` for
+	 * `2024-01-01`.
+	 *
+	 * Without a timezone, the date and time is written in the timezone it is
+	 * already in.
 	 *
 	 * @param string      $format   The format string (e.g., 'l jS \o\f F Y h:i:s A').
 	 * @param null|string $timezone The timezone to format the date and time in (e.g., 'Asia/Colombo').
@@ -165,7 +178,7 @@ final readonly class DateTime
 	}
 
 	/**
-	 * Format the date and time using the default format.
+	 * Writes the date and time in the standard style, `2024-01-01 12:00:00`.
 	 *
 	 * @return string the formatted date and time string in the default format `Y-m-d H:i:s`
 	 */
@@ -175,7 +188,7 @@ final readonly class DateTime
 	}
 
 	/**
-	 * Compare this DateTime object with another for equality.
+	 * Tells whether the two moments are the same.
 	 *
 	 * @param DateTime $other the other DateTime object to compare with
 	 *
@@ -187,7 +200,7 @@ final readonly class DateTime
 	}
 
 	/**
-	 * Check if this DateTime is before another DateTime.
+	 * Tells whether this moment comes before the other one.
 	 *
 	 * @param DateTime $other the other DateTime object to compare with
 	 *
@@ -199,7 +212,7 @@ final readonly class DateTime
 	}
 
 	/**
-	 * Check if this DateTime is after another DateTime.
+	 * Tells whether this moment comes after the other one.
 	 *
 	 * @param DateTime $other the other DateTime object to compare with
 	 *

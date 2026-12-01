@@ -1,0 +1,20 @@
+includes:
+	- ../vendor/webifycms/dev-tools/tools/phpstan-default.neon
+	- ../vendor/phpstan/phpstan-strict-rules/rules.neon
+	- ../vendor/phpstan/phpstan-phpunit/extension.neon
+	- ../vendor/phpstan/phpstan-deprecation-rules/rules.neon
+	- ../vendor/phpat/phpat/extension.neon
+
+parameters:
+	level: 10
+	paths:
+		- %currentWorkingDirectory%/src
+		- %currentWorkingDirectory%/test
+	excludePaths:
+		- %currentWorkingDirectory%/vendor
+
+services:
+	-
+		class: Webify\Base\Test\Architecture\ArchitectureSpec
+		tags:
+			- phpat.test

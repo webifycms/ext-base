@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -21,7 +21,8 @@ use Webify\Base\Domain\ValueObject\SecureToken;
 use Webify\Base\Test\Unit\Domain\ValueObject\Example\ExampleSecureToken;
 
 /**
- * Test class for a SecureToken value object.
+ * Checks that a secret string is accepted only when it is long enough to be
+ * safe to hand out.
  *
  * @internal
  */
@@ -35,9 +36,6 @@ use Webify\Base\Test\Unit\Domain\ValueObject\Example\ExampleSecureToken;
 #[UsesClass(SecureTokenGenerationFailedException::class)]
 final class SecureTokenTest extends TestCase
 {
-	/**
-	 * Test creating a valid secure token from a 64-character string.
-	 */
 	#[Test]
 	public function testCreateValidSecureToken(): void
 	{
@@ -49,9 +47,6 @@ final class SecureTokenTest extends TestCase
 		);
 	}
 
-	/**
-	 * Test invalid short token throws exception.
-	 */
 	#[Test]
 	public function testInvalidShortTokenThrowsException(): void
 	{
@@ -59,9 +54,6 @@ final class SecureTokenTest extends TestCase
 		$this->createConcreteSecureToken('too-short');
 	}
 
-	/**
-	 * Test generate produces a token of at least 64 characters.
-	 */
 	#[Test]
 	public function testGenerateProducesLongEnoughToken(): void
 	{
@@ -70,9 +62,6 @@ final class SecureTokenTest extends TestCase
 		self::assertGreaterThanOrEqual(64, strlen($token->toNative()));
 	}
 
-	/**
-	 * Test generate produces a hex string.
-	 */
 	#[Test]
 	public function testGeneratedTokenIsHex(): void
 	{
@@ -81,9 +70,6 @@ final class SecureTokenTest extends TestCase
 		self::assertMatchesRegularExpression('/^[a-f0-9]+$/', $token->toNative());
 	}
 
-	/**
-	 * Test generate produces unique tokens across calls.
-	 */
 	#[Test]
 	public function testGenerateProducesUniqueTokens(): void
 	{
@@ -93,9 +79,6 @@ final class SecureTokenTest extends TestCase
 		self::assertNotSame($token1->toNative(), $token2->toNative());
 	}
 
-	/**
-	 * Test fromString factory method.
-	 */
 	#[Test]
 	public function testFromStringFactoryMethod(): void
 	{
@@ -105,9 +88,6 @@ final class SecureTokenTest extends TestCase
 		self::assertSame($value, $token->toNative());
 	}
 
-	/**
-	 * Test to string conversion.
-	 */
 	#[Test]
 	public function testToStringConversion(): void
 	{
@@ -117,9 +97,6 @@ final class SecureTokenTest extends TestCase
 		self::assertSame($value, (string) $token);
 	}
 
-	/**
-	 * Test to native method.
-	 */
 	#[Test]
 	public function testToNativeMethod(): void
 	{
@@ -129,9 +106,6 @@ final class SecureTokenTest extends TestCase
 		self::assertSame($value, $token->toNative());
 	}
 
-	/**
-	 * Test equals with the same values.
-	 */
 	#[Test]
 	public function testEqualsWithSameValues(): void
 	{
@@ -142,9 +116,6 @@ final class SecureTokenTest extends TestCase
 		self::assertTrue($token1->equals($token2));
 	}
 
-	/**
-	 * Test equals with different values.
-	 */
 	#[Test]
 	public function testEqualsWithDifferentValues(): void
 	{
@@ -158,9 +129,6 @@ final class SecureTokenTest extends TestCase
 		self::assertFalse($token1->equals($token2));
 	}
 
-	/**
-	 * Test fromString returns the correct type (static binding).
-	 */
 	#[Test]
 	public function testFromStringReturnsCorrectType(): void
 	{
@@ -171,9 +139,6 @@ final class SecureTokenTest extends TestCase
 		self::assertInstanceOf(ExampleSecureToken::class, $token);
 	}
 
-	/**
-	 * Test generate returns the correct type (static binding).
-	 */
 	#[Test]
 	public function testGenerateReturnsCorrectType(): void
 	{
@@ -183,7 +148,8 @@ final class SecureTokenTest extends TestCase
 	}
 
 	/**
-	 * Create a concrete implementation of SecureToken for testing.
+	 * Builds the kind of secret string the tests use, so that one can be made
+	 * from a string.
 	 */
 	private function createConcreteSecureToken(string $value): ExampleSecureToken
 	{
@@ -191,7 +157,7 @@ final class SecureTokenTest extends TestCase
 	}
 
 	/**
-	 * Create a concrete implementation of SecureToken using fromString factory method.
+	 * Builds the kind of secret string the tests use through its string form.
 	 */
 	private function createConcreteSecureTokenFromString(string $value): ExampleSecureToken
 	{

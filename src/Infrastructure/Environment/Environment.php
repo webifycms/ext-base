@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -14,15 +14,18 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Environment;
 
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Exception\ApplicationEnvironmentException;
 
 /**
- * Environment represents the current environment of the application.
+ * Which environment the site runs in, and whether debugging is switched on.
+ *
+ * Debugging follows the environment: development shows error details, while
+ * production never does, even when a setting asks for them.
  */
 final readonly class Environment
 {
 	/**
-	 * Private constructor to enforce the use of the factory method.
+	 * Private so that the environment is always read from the settings through
+	 * {@see self::prepare()}.
 	 */
 	private function __construct(
 		private Type $type,
@@ -30,24 +33,21 @@ final readonly class Environment
 	) {}
 
 	/**
-	 * Factory method to prepare the environment based on the configurations.
-	 *
-	 * @throws ApplicationEnvironmentException if the environment is not defined in the configurations
+	 * Reads the environment from the settings and ties debugging to development.
 	 */
 	public static function prepare(ConfigInterface $config): self
 	{
-		if (!$config->has('environment')) {
-			throw ApplicationEnvironmentException::notDefinedInConfig();
-		}
+		/** @var string $environment */
+		$environment = $config->get('environment', '');
 
-		return new self(
-			Type::fromString($config->get('environment')),
-			(bool) $config->get('debug', false)
-		);
+		// Fallback to production as default if not defined in the config.
+		$type = '' !== $environment ? Type::fromString($environment) : Type::Production;
+
+		return new self($type, $type->isDevelopment());
 	}
 
 	/**
-	 * Checks if the environment is production.
+	 * Whether the site is running as production.
 	 */
 	public function isProduction(): bool
 	{
@@ -55,7 +55,7 @@ final readonly class Environment
 	}
 
 	/**
-	 * Checks if the environment is development.
+	 * Whether the site is running as development.
 	 */
 	public function isDevelopment(): bool
 	{
@@ -63,7 +63,7 @@ final readonly class Environment
 	}
 
 	/**
-	 * Checks the application in debug mode.
+	 * Whether debugging is switched on.
 	 */
 	public function isDebugEnabled(): bool
 	{

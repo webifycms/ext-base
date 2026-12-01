@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -17,26 +17,29 @@ use RuntimeException;
 use Webify\Base\Domain\Contract\Authentication\StrategyInterface;
 
 /**
- * The contract for registering authentication strategies.
+ * Keeps track of the different ways a visitor can sign in.
  */
 interface StrategyRegisterInterface
 {
 	/**
-	 * Register an authentication strategy to the system.
-	 * When registering a strategy, it should use its identifier as the key.
+	 * Adds a sign-in method to the list.
+	 *
+	 * The method is filed under the name it gives in
+	 * {@see StrategyInterface::getIdentifier()}.
 	 */
 	public function register(StrategyInterface $strategy): void;
 
 	/**
-	 * Returns an authentication strategy by its identifier.
+	 * Returns the sign-in method filed under the given name.
+	 *
+	 * Asking for a name that was never registered is an error.
 	 *
 	 * @throws RuntimeException if the strategy is not found
 	 */
 	public function get(string $identifier): StrategyInterface;
 
 	/**
-	 * Returns all registered authentication strategies.
-	 * The returned array should be indexed by the strategy identifier.
+	 * Returns every registered sign-in method, filed by name.
 	 *
 	 * @return array<string, StrategyInterface>
 	 */

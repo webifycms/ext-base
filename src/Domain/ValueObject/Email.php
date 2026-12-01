@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -14,7 +14,12 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\ValueObject;
 
 /**
- * Email value object base class.
+ * An email address, checked before it is stored.
+ *
+ * The address is put into lower case and its surrounding spaces are removed,
+ * so that `Jane@Example.com` and `jane@example.com` count as the same
+ * address. It also has to be a valid address and no longer than 254
+ * characters, which is the longest an email address may be.
  */
 abstract readonly class Email
 {
@@ -24,7 +29,8 @@ abstract readonly class Email
 	private const int MAX_LENGTH = 254;
 
 	/**
-	 * Closed constructor to enforce the use of the factory method.
+	 * The address is only built through the factory method, so that every
+	 * address goes through the same checks.
 	 */
 	final private function __construct(private string $value)
 	{
@@ -32,36 +38,28 @@ abstract readonly class Email
 			$this->throwException($this->value);
 		}
 
-		// Additional domain-specific validation
+		// The subclass may add rules of its own, such as refusing disposable addresses.
 		$this->validateDomainRules($this->value);
 	}
 
-	/**
-	 * Convert the value object to a string.
-	 */
 	public function __toString(): string
 	{
 		return $this->value;
 	}
 
-	/**
-	 * Factory method to create an email value object from a string.
-	 */
 	public static function fromString(string $value): static
 	{
 		return new static(mb_strtolower(trim($value)));
 	}
 
-	/**
-	 * Get the native string value of the email address.
-	 */
 	public function toNative(): string
 	{
 		return $this->value;
 	}
 
 	/**
-	 * Equality check based on the value.
+	 * Tells whether the two addresses are the same once both have been put
+	 * into lower case.
 	 */
 	public function equals(Email $other): bool
 	{
@@ -69,18 +67,19 @@ abstract readonly class Email
 	}
 
 	/**
-	 * Optional domain-specific validation can be applied in the implementing class.
-	 * If the validation fails, it should throw an exception.
+	 * A subclass can add rules of its own here, such as refusing disposable
+	 * addresses. When an address breaks one of them, the method has to stop
+	 * and report the problem.
 	 */
 	abstract protected function validateDomainRules(string $value): void;
 
 	/**
-	 * Throws a domain-specific exception when validation fails.
+	 * Raises the error the subclass chose for an address that breaks the rule.
 	 */
 	abstract protected function throwException(string $value): never;
 
 	/**
-	 * Validate the email address.
+	 * Tells whether the address is a usable email address.
 	 */
 	private function isValid(): bool
 	{

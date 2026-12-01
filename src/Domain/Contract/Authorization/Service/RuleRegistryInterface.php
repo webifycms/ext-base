@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -16,26 +16,27 @@ namespace Webify\Base\Domain\Contract\Authorization\Service;
 use Webify\Base\Domain\Contract\Authorization\{AuthorizableResourceInterface, RuleInterface};
 
 /**
- * RuleRegistryInterface defines the contract for authorization rule registry service.
+ * Keeps track of the extra conditions that have to be met before access is
+ * granted.
  */
 interface RuleRegistryInterface
 {
 	/**
-	 * Register an authorization rule to the system.
+	 * Adds a rule to the list.
 	 *
 	 * @param RuleInterface $rule the authorization rule to be added
 	 */
 	public function register(RuleInterface $rule): void;
 
 	/**
-	 * Retrieves all available rules.
+	 * Returns every registered rule.
 	 *
 	 * @return RuleInterface[] an array containing all rules
 	 */
 	public function getAll(): array;
 
 	/**
-	 * Retrieves all applicable rules for the given resource.
+	 * Returns the rules that apply to the given resource.
 	 *
 	 * @param AuthorizableResourceInterface $resource the resource for which applicable rules are to be retrieved
 	 *

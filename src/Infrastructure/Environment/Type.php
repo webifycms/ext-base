@@ -6,18 +6,15 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
 
 namespace Webify\Base\Infrastructure\Environment;
 
-use ValueError;
-use Webify\Base\Infrastructure\Exception\ApplicationEnvironmentException;
-
 /**
- * The environment type.
+ * The two environments a site can run in.
  */
 enum Type: string
 {
@@ -25,7 +22,7 @@ enum Type: string
 	case Development = 'development';
 
 	/**
-	 * Checks if the environment is production.
+	 * Whether this is the production environment.
 	 */
 	public function isProduction(): bool
 	{
@@ -33,7 +30,7 @@ enum Type: string
 	}
 
 	/**
-	 * Checks if the environment is development.
+	 * Whether this is the development environment.
 	 */
 	public function isDevelopment(): bool
 	{
@@ -41,14 +38,11 @@ enum Type: string
 	}
 
 	/**
-	 * Factory method to create an environment type from a string.
+	 * The environment named in the settings, or an error when the name is
+	 * neither of the two.
 	 */
 	public static function fromString(string $value): self
 	{
-		try {
-			return self::from($value);
-		} catch (ValueError) {
-			throw ApplicationEnvironmentException::notDefinedInConfig();
-		}
+		return self::from($value);
 	}
 }

@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -14,24 +14,26 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\Contract\Authorization;
 
 /**
- * The contract for authorizable subjects.
+ * Someone whose access is being checked, usually a signed-in user.
  */
 interface AuthorizableSubjectInterface
 {
 	/**
-	 * Retrieves the subject identifier.
+	 * Returns the identifier of the person or account being checked.
 	 */
 	public function subjectId(): string;
 
 	/**
-	 * Retrieves the attributes associated with the subject.
+	 * Returns the extra facts known about the subject, such as the team they
+	 * belong to, or null when there are none.
 	 *
 	 * @return null|array<string, string> an associative array of attributes, or null if no attributes are available
 	 */
 	public function attributes(): ?array;
 
 	/**
-	 * Retrieves the tenant identifier.
+	 * Returns the identifier of the site the subject belongs to, or null when
+	 * it is not set.
 	 *
 	 * @return null|string the tenant identifier or null if not available
 	 */

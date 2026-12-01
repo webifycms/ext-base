@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -14,14 +14,13 @@ declare(strict_types=1);
 namespace Webify\Base\Domain\Contract\Identity\Service;
 
 /**
- * The contract for representing a password hashing service.
- *
- * Provides methods for generating hashed passwords and verifying plaintext passwords against hashed values.
+ * Turns a password into a form that is safe to store, and checks a password
+ * against that form again.
  */
 interface PasswordHasherInterface
 {
 	/**
-	 * Generates a hashed string from the provided text password.
+	 * Turns a plain password into a scrambled version that is safe to store.
 	 *
 	 * @param string $password the password to hash
 	 *
@@ -30,7 +29,7 @@ interface PasswordHasherInterface
 	public function hash(string $password): string;
 
 	/**
-	 * Verifies whether the provided password matches the hashed password.
+	 * Checks a plain password against a stored scrambled version.
 	 *
 	 * @param string $password the plaintext password to verify
 	 * @param string $hash     the hash representing the hashed password

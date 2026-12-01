@@ -6,15 +6,16 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
 
 namespace Webify\Base\Test\Unit\Infrastructure\Environment;
 
-use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test};
+use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
+use ValueError;
 use Webify\Base\Infrastructure\Environment\Type;
 
 /**
@@ -23,8 +24,6 @@ use Webify\Base\Infrastructure\Environment\Type;
  * @internal
  */
 #[CoversClass(Type::class)]
-#[CoversMethod(Type::class, 'isProduction')]
-#[CoversMethod(Type::class, 'isDevelopment')]
 final class TypeTest extends TestCase
 {
 	/**
@@ -64,6 +63,18 @@ final class TypeTest extends TestCase
 
 		self::assertSame(Type::Production, $production);
 		self::assertSame(Type::Development, $development);
+	}
+
+	/**
+	 * A name that is neither of the two environments must not silently become
+	 * production, or a typo would change how a site reports errors.
+	 */
+	#[Test]
+	public function testFromStringRejectsAnUnknownName(): void
+	{
+		$this->expectException(ValueError::class);
+
+		Type::fromString('staging');
 	}
 
 	/**

@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -16,34 +16,34 @@ namespace Webify\Base\Domain\Contract\Authentication\Service;
 use Webify\Base\Domain\Contract\Authentication\{AuthenticatedUser, CredentialsInterface};
 
 /**
- * The service defines the contract for authenticating users.
+ * Signs a visitor in without a password, using a second step such as a code
+ * sent by text message or a link sent by email.
  *
- * Authentication service is the single entry point for all authentication flows.
+ * Signing in happens in two halves:
  *
- * It orchestrates two operations:
- *   initiate() — starts authentication, delegates to the matched strategy.
- *                Returns either a session (single-step) or a pending challenge
- *                descriptor (multistep).
+ * 1. {@see initiate()} starts the sign-in and sends the visitor their code or
+ *    link.
+ * 2. {@see complete()} takes the code or link the visitor sends back and
+ *    finishes the sign-in.
  *
- *   complete() — finishes a challenge-based flow. All challenge types
- *                (OTP, magic link, 2FA) converge here regardless of how
- *                the challenge was initiated.
- *
- * The service holds no state of its own and knows nothing about individual
- * strategies or challenge mechanics. Adding a new strategy or changing TTLs
- * requires no changes here.
+ * Every kind of second step finishes here, no matter how it was started, so
+ * this service does not need to know the details of any one of them. Adding a
+ * new kind of second step means adding a class elsewhere, not changing
+ * anything here.
  */
 interface ChallengeBasedInterface
 {
 	/**
-	 * Initiate a passwordless (challenged-based) authentication flow. It delegates to the matched strategy.
+	 * Starts signing in without a password and sends the visitor the code or
+	 * link they will need to finish.
 	 *
 	 * @param CredentialsInterface $credentials the credentials used for authentication request
 	 */
 	public function initiate(CredentialsInterface $credentials): void;
 
 	/**
-	 * Completes a passwordless (challenged-based) authentication flow.
+	 * Finishes signing in using the code or link the visitor sent back, and
+	 * returns the signed-in visitor.
 	 *
 	 * @param CredentialsInterface $credentials the credentials used for authentication request
 	 */

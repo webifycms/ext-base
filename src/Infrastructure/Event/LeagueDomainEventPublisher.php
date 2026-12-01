@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -17,13 +17,11 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use Webify\Base\Domain\Event\{DomainEventInterface, DomainEventPublisherInterface};
 
 /**
- * Implementation of the DomainEventPublisherInterface publishes domain events through the League Event dispatcher.
+ * Hands domain events to the event dispatcher, so every listener registered
+ * for them is called.
  */
 final readonly class LeagueDomainEventPublisher implements DomainEventPublisherInterface
 {
-	/**
-	 * The constructor.
-	 */
 	public function __construct(
 		private EventDispatcherInterface $dispatcher
 	) {}

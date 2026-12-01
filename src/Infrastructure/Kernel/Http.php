@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -14,27 +14,26 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Kernel;
 
 use Laminas\HttpHandlerRunner\Emitter\EmitterInterface;
-use League\Route\Http\Exception\NotFoundException;
-use League\Route\Router;
 use Nyholm\Psr7Server\ServerRequestCreatorInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
-use Webify\Base\Infrastructure\Contract\ErrorHandlerInterface;
+use Webify\Base\Infrastructure\Contract\Error\ErrorHandlerInterface;
+use Webify\Base\Infrastructure\Contract\Kernel\HttpInterface;
+use Webify\Base\Infrastructure\Contract\Routing\RouterInterface;
 use Webify\Base\Infrastructure\Environment\Environment;
+use Webify\Base\Infrastructure\Exception\RouteNotFoundException;
 
 /**
- * Http kernel handles the HTTP request/response lifecycle.
+ * Answers a web request.
  *
- * Creates the server request from PHP globals, dispatches it through the middleware pipeline and router,
- * and returns emits the response to the client.
+ * It builds the request from the values the web server handed over, sends it
+ * through the router and the surrounding middleware, and writes the answer back
+ * to the visitor.
  */
-final readonly class Http
+final readonly class Http implements HttpInterface
 {
-	/**
-	 * The constructor.
-	 */
 	public function __construct(
-		private Router $router,
+		private RouterInterface $router,
 		private ServerRequestCreatorInterface $serverRequestCreator,
 		private EmitterInterface $emitter,
 		private Environment $environment,
@@ -43,11 +42,16 @@ final readonly class Http
 	) {}
 
 	/**
-	 * Handles the HTTP request/response lifecycle.
+	 * Answers the request and writes the answer out.
 	 *
-	 * In case of errors:
-	 * - In debug mode it re-throws so the registered development error handler can produce a rich diagnostic page
-	 * - In production, it logs the error and emits an appropriate HTTP error response using the error handler
+	 * When something goes wrong:
+	 * 1. the error is written to the log, with the address and method that
+	 *    failed;
+	 * 2. in debug mode it is passed on as well, so the development error
+	 *    handler can show a page full of detail — except for a request that
+	 *    matched no route, since that is an ordinary "not found" and not a
+	 *    fault;
+	 * 3. otherwise the error handler builds the page the visitor sees.
 	 *
 	 * @throws Throwable
 	 */
@@ -66,7 +70,7 @@ final readonly class Http
 				'method'    => $request->getMethod(),
 			]);
 
-			if ($this->environment->isDebugEnabled() && !$throwable instanceof NotFoundException) {
+			if ($this->environment->isDebugEnabled() && !$throwable instanceof RouteNotFoundException) {
 				throw $throwable;
 			}
 

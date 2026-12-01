@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -14,12 +14,12 @@ declare(strict_types=1);
 namespace Webify\Base\Test\Unit\Contract\Collection\Fixture;
 
 /**
- * Item class.
+ * A small thing carrying one value, used to fill the collections in the tests.
  */
 final readonly class Item implements ItemInterface
 {
 	/**
-	 * The constructor.
+	 * The value this thing carries.
 	 */
 	public function __construct(
 		private string $value

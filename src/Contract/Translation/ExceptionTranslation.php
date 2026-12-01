@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -14,13 +14,12 @@ declare(strict_types=1);
 namespace Webify\Base\Contract\Translation;
 
 /**
- * Data transfer object to hold translation information for exceptions.
+ * Says which wording should be shown for an error, and what values to fill
+ * into it.
  */
 final readonly class ExceptionTranslation
 {
 	/**
-	 * ExceptionTranslation constructor.
-	 *
 	 * @param string                       $group  the translation group or domain
 	 * @param string                       $key    the translation key
 	 * @param array<string, mixed>|array{} $params an associative array of parameters for the translation message

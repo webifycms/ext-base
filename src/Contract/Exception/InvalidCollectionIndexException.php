@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -17,12 +17,13 @@ use OutOfBoundsException;
 use Webify\Base\Contract\Translation\ExceptionTranslation;
 
 /**
- * Thrown when trying to access an index that does not exist in the collection.
+ * Thrown when a position that is not in the collection is read.
  */
 final class InvalidCollectionIndexException extends OutOfBoundsException implements TranslatableExceptionInterface
 {
 	/**
-	 * Private constructor enforces the use of the factory methods to initiate this exception.
+	 * The exception is only built through {@see forMissingIndex()}, so that it
+	 * always carries the wording the message needs.
 	 *
 	 * @param ExceptionTranslation $translation the translation object for this exception
 	 * @param string               $message     the exception message (optional)
@@ -35,7 +36,7 @@ final class InvalidCollectionIndexException extends OutOfBoundsException impleme
 	}
 
 	/**
-	 * Factory method to create an instance of the exception with a specific message and context.
+	 * Builds the exception for a position that is not in the collection.
 	 *
 	 * @param string $classname the name of the class where the collection exists
 	 * @param int    $index     the index in the collection that does not exist

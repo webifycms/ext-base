@@ -6,7 +6,7 @@
  * @see https://webifycms.com/extension/base
  *
  * @copyright Copyright (c) 2023 - Present WebifyCMS
- * @license https://webifycms.com/extension/base/license
+ * @license https://webifycms.com/license
  * @author Mohammed Shifreen <mshifreen@gmail.com>
  */
 declare(strict_types=1);
@@ -17,14 +17,18 @@ use InvalidArgumentException;
 use Webify\Base\Domain\ValueObject\Email;
 
 /**
- * ExampleEmail is a concrete implementation of the Email value object for testing purposes.
+ * An email address for the tests to use.
+ *
+ * The real class leaves the wording of the error to the subclass, so this one
+ * supplies its own.
  */
 final readonly class ExampleEmail extends Email
 {
 	/**
 	 * {@inheritDoc}
 	 *
-	 * Implementation of the domain specific validation rules for testing purposes.
+	 * The three providers named below are throwaway addresses, and refusing
+	 * them is the rule the tests check.
 	 */
 	protected function validateDomainRules(string $value): void
 	{

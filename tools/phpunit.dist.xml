@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	The file is part of the "webifycms/ext-base", WebifyCMS extension package.
+
+	@see https://webifycms.com/extension/base
+
+	@license Copyright (c) 2023 - Present WebifyCMS
+	@license https://webifycms.com/license
+	@author Mohammed Shifreen <mshifreen@gmail.com>
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="../vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="../vendor/autoload.php"
+         cacheDirectory="../.phpunit.cache"
+         executionOrder="defects"
+         resolveDependencies="true"
+         requireCoverageMetadata="true"
+         beStrictAboutCoverageMetadata="true"
+         beStrictAboutOutputDuringTests="true"
+         displayDetailsOnPhpunitDeprecations="true"
+         displayDetailsOnPhpunitNotices="true"
+         failOnPhpunitDeprecation="true"
+         failOnRisky="true"
+         failOnWarning="true"
+         colors="true"
+         testdox="true"
+>
+    <testsuites>
+        <testsuite name="unit">
+            <directory>../test/Unit</directory>
+        </testsuite>
+    </testsuites>
+    <source ignoreIndirectDeprecations="true" restrictNotices="true" restrictWarnings="true">
+        <include>
+            <directory>../src</directory>
+        </include>
+    </source>
+</phpunit>
