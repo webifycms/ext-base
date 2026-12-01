@@ -187,16 +187,15 @@ final class HttpKernelTest extends TestCase
 	}
 
 	/**
-	 * Create an environment instance with the given debug flag.
+	 * Debugging follows the environment, so the flag chooses which environment
+	 * the kernel runs in.
 	 */
 	private function createEnvironment(bool $debug): Environment
 	{
 		$config = self::createStub(ConfigInterface::class);
-		$config->method('has')->willReturn(true);
-		$config->method('get')->willReturnCallback(function (string $key, mixed $default = null): mixed {
+		$config->method('get')->willReturnCallback(function (string $key, mixed $default = null) use ($debug): mixed {
 			return match ($key) {
-				'environment' => 'production',
-				'debug'       => true,
+				'environment' => $debug ? 'development' : 'production',
 				default       => $default,
 			};
 		});

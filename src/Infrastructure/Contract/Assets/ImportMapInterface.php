@@ -20,13 +20,13 @@ namespace Webify\Base\Infrastructure\Contract\Assets;
  * `assets.php` (`'alpinejs' => 'vendor/alpine.esm.js'`). The names are merged
  * in priority order — the application over the active theme over the default
  * theme over the extensions — so a higher-priority source can point a name at a
- * different file. The result is written once, as a single
+ * different file. The renderer puts the result into one
  * `<script type="importmap">` before any module script.
  */
 interface ImportMapInterface
 {
 	/**
-	 * The import map as HTML, or an empty string when nothing was declared.
+	 * The import map as JSON, or an empty string when nothing was declared.
 	 */
 	public function render(): string;
 }

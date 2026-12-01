@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Container\Definitions;
 
 use Laminas\HttpHandlerRunner\Emitter\{EmitterInterface, SapiEmitter};
+use League\Route\Cache\{FileCache, Router as CachedRouter};
 use League\Route\Router;
 use League\Route\Strategy\ApplicationStrategy;
 use Nyholm\Psr7\Factory\Psr17Factory;
@@ -38,6 +39,7 @@ use Webify\Base\Infrastructure\Contract\Url\{
 	CurrentInterface as CurrentUrlInterface,
 	GeneratorInterface as UrlGeneratorInterface,
 };
+use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Helper\Escaper;
 use Webify\Base\Infrastructure\Kernel\Http;
 use Webify\Base\Infrastructure\Presentation\Http\Middleware\CaptureCurrentRequest;
@@ -58,6 +60,13 @@ use function DI\{autowire, create, factory, get};
  */
 final class HttpDefinitions implements DefinitionsInterface
 {
+	/**
+	 * How long the saved route match data is kept, in seconds. The routes
+	 * themselves are compared on every request, so the limit only decides how
+	 * often the file is rebuilt.
+	 */
+	public const int ROUTE_CACHE_TTL = 86_400;
+
 	/**
 	 * {@inheritDoc}
 	 */
@@ -109,7 +118,27 @@ final class HttpDefinitions implements DefinitionsInterface
 			// a group cannot put the same prefix on a path twice. The router is
 			// asked for by its class name so it arrives typed.
 			RouterInterface::class               => factory(
-				static function (Router $router): RouterInterface {
+				static function (
+					Router $router,
+					Environment $environment,
+					ConfigInterface $config
+				): RouterInterface {
+					// Only production pays for a cache file. The cached router asks
+					// the closure below for its routes on the first request and
+					// reuses the compiled match data until the routes change.
+					if ($environment->isProduction()) {
+						return new LeagueRouter(
+							$router,
+							new CachedRouter(
+								static fn (): Router => $router,
+								new FileCache(
+									$config->cachePath . DIRECTORY_SEPARATOR . 'routes.cache',
+									HttpDefinitions::ROUTE_CACHE_TTL
+								)
+							)
+						);
+					}
+
 					return new LeagueRouter($router);
 				}
 			),

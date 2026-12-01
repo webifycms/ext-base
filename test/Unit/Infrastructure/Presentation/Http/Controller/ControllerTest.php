@@ -16,7 +16,7 @@ namespace Webify\Base\Test\Unit\Infrastructure\Presentation\Http\Controller;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\{CoversClass, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
-use Webify\Base\Infrastructure\Contract\Template\Layout;
+use Webify\Base\Infrastructure\Contract\Template\LayoutSelection;
 use Webify\Base\Infrastructure\Contract\View\ViewInterface;
 use Webify\Base\Infrastructure\Presentation\Http\Controller\Controller;
 use Webify\Base\Test\Unit\Infrastructure\Presentation\Http\Controller\Fixture\TestableController;
@@ -29,7 +29,7 @@ use Webify\Base\Test\Unit\Infrastructure\Presentation\Http\Controller\Fixture\Te
 #[CoversClass(Controller::class)]
 #[UsesClass(TestableController::class)]
 #[UsesClass(Psr17Factory::class)]
-#[UsesClass(Layout::class)]
+#[UsesClass(LayoutSelection::class)]
 final class ControllerTest extends TestCase
 {
 	/**
@@ -91,7 +91,7 @@ final class ControllerTest extends TestCase
 	{
 		$view = self::createMock(ViewInterface::class);
 		$view->expects(self::once())->method('render')
-			->with('admin/dashboard/index', ['currentPage' => 'dashboard'], 'admin/layouts/main')
+			->with('admin/dashboard/index', ['currentPage' => 'dashboard'], 'admin')
 			->willReturn('<h1>Admin</h1>')
 		;
 
@@ -100,7 +100,7 @@ final class ControllerTest extends TestCase
 		$response = $controller->renderDocument(
 			'admin/dashboard/index',
 			['currentPage' => 'dashboard'],
-			'admin/layouts/main'
+			'admin'
 		);
 
 		self::assertSame(200, $response->getStatusCode());
@@ -114,11 +114,11 @@ final class ControllerTest extends TestCase
 	 * special-cased.
 	 */
 	#[Test]
-	public function testRenderDefaultsToEmptyDataAndTheThemeLayout(): void
+	public function testRenderDefaultsToEmptyDataAndTheAutoLayout(): void
 	{
 		$view = self::createMock(ViewInterface::class);
 		$view->expects(self::once())->method('render')
-			->with('home', [], Layout::Theme)
+			->with('home', [], LayoutSelection::Auto)
 			->willReturn('<h1>Home</h1>')
 		;
 

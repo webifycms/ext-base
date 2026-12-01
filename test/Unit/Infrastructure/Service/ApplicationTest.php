@@ -18,13 +18,29 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use stdClass;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\Bootstrap\BootstrapperInterface;
+use Webify\Base\Infrastructure\Contract\Bootstrap\{
+	BootstrapContext,
+	BootstrapperInterface,
+	ConsoleBootstrapperInterface,
+	HttpBootstrapperInterface,
+};
 use Webify\Base\Infrastructure\Contract\Container\BuilderInterface;
+use Webify\Base\Infrastructure\Contract\Extension\ExtensionInterface;
 use Webify\Base\Infrastructure\Contract\Kernel\HttpInterface;
 use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 use Webify\Base\Infrastructure\Environment\{Environment, Type};
 use Webify\Base\Infrastructure\Exception\ApplicationException;
 use Webify\Base\Infrastructure\Service\{Application, Config};
+use Webify\Base\Infrastructure\Service\Theme\Resolver as ThemeResolver;
+use Webify\Base\Infrastructure\Theme\ThemeFactory;
+
+/**
+ * A bootstrapper that reports how often it ran, for the context tests.
+ */
+interface CountingBootstrapperInterface extends BootstrapperInterface
+{
+	public function calls(): int;
+}
 
 /**
  * ApplicationTest tests the functionality of the Application class.
@@ -37,6 +53,8 @@ use Webify\Base\Infrastructure\Service\{Application, Config};
 #[UsesClass(Environment::class)]
 #[UsesClass(Type::class)]
 #[UsesClass(ConfigInterface::class)]
+#[UsesClass(ThemeResolver::class)]
+#[UsesClass(ThemeFactory::class)]
 final class ApplicationTest extends TestCase
 {
 	/**
@@ -187,6 +205,87 @@ final class ApplicationTest extends TestCase
 	}
 
 	/**
+	 * Providers listed in the settings are ready before the container is built,
+	 * so the builder can collect their definitions from the application.
+	 */
+	#[Test]
+	public function testConstructorRegistersConfiguredProviders(): void
+	{
+		$provider    = self::createStub(ServiceInterface::class);
+		$application = new Application(
+			$this->createTestConfig(['providers' => [$provider, new stdClass()]]),
+			$this->createDevelopmentEnvironment()
+		);
+
+		self::assertSame([$provider], $application->getProviders());
+	}
+
+	/**
+	 * Bootstrappers listed in the settings are ready before the application
+	 * starts, so a web request or a command can set up its own entry point.
+	 */
+	#[Test]
+	public function testConstructorRegistersConfiguredBootstrappers(): void
+	{
+		$bootstrapper = $this->countingBootstrapper('unmarked');
+		$application  = new Application(
+			$this->createTestConfig(['bootstrappers' => [$bootstrapper, new stdClass()]]),
+			$this->createDevelopmentEnvironment()
+		);
+
+		$application->bootstrap($this->containerBuilder());
+
+		self::assertSame(1, $bootstrapper->calls());
+	}
+
+	/**
+	 * An extension brings its own providers and bootstrappers with it, and the
+	 * application keeps the extension itself so the container can find its
+	 * files.
+	 */
+	#[Test]
+	public function testConstructorRegistersExtensionsAndWhatTheyContribute(): void
+	{
+		$provider     = self::createStub(ServiceInterface::class);
+		$bootstrapper = $this->countingBootstrapper('unmarked');
+		$extension    = self::createStub(ExtensionInterface::class);
+		$extension->method('getProviders')->willReturn([$provider]);
+		$extension->method('getBootstrappers')->willReturn([$bootstrapper]);
+
+		$application = new Application(
+			$this->createTestConfig(['extensions' => [$extension, new stdClass()]]),
+			$this->createDevelopmentEnvironment()
+		);
+
+		self::assertSame([$extension], $application->getExtensions());
+		self::assertSame([$provider], $application->getProviders());
+
+		$application->bootstrap($this->containerBuilder());
+
+		self::assertSame(1, $bootstrapper->calls());
+	}
+
+	/**
+	 * The theme named in the settings is resolved while the application is
+	 * created, so every later service sees the same theme.
+	 */
+	#[Test]
+	public function testGetThemeResolver(): void
+	{
+		$config = $this->createTestConfig([
+			'themes' => [
+				'default' => __DIR__ . '/../Container/Example/theme',
+			],
+		]);
+
+		$application = new Application($config, $this->createDevelopmentEnvironment());
+		$resolver    = $application->getThemeResolver();
+
+		self::assertInstanceOf(ThemeResolver::class, $resolver);
+		self::assertSame('example', $resolver->active()->getId());
+	}
+
+	/**
 	 * Test that bootstrap builds the DI container and makes it accessible.
 	 */
 	#[Test]
@@ -227,6 +326,60 @@ final class ApplicationTest extends TestCase
 
 		$containerBuilder->expects(self::once())->method('build')->with($application)->willReturn($container);
 		$application->bootstrap($containerBuilder);
+	}
+
+	/**
+	 * The context decides which marked bootstrappers run.
+	 *
+	 * Commands are set up on a console run and routes on a web request. A
+	 * bootstrapper that carries both marks, or neither, belongs to both.
+	 */
+	#[Test]
+	public function testBootstrapFiltersBootstrappersByContext(): void
+	{
+		$http     = $this->countingBootstrapper('http');
+		$console  = $this->countingBootstrapper('console');
+		$both     = $this->countingBootstrapper('both');
+		$unmarked = $this->countingBootstrapper('unmarked');
+
+		$application = new Application($this->createTestConfig(), $this->createDevelopmentEnvironment());
+
+		foreach ([$http, $console, $both, $unmarked] as $bootstrapper) {
+			$application->registerBootstrapper($bootstrapper);
+		}
+
+		$application->bootstrap($this->containerBuilder(), BootstrapContext::Console);
+
+		self::assertSame(0, $http->calls());
+		self::assertSame(1, $console->calls());
+		self::assertSame(1, $both->calls());
+		self::assertSame(1, $unmarked->calls());
+	}
+
+	/**
+	 * A web request keeps the web behavior the entry points relied on before
+	 * console bootstrappers had a marker, and still runs shared bootstrappers.
+	 */
+	#[Test]
+	public function testBootstrapDefaultsToTheHttpContext(): void
+	{
+		$http     = $this->countingBootstrapper('http');
+		$console  = $this->countingBootstrapper('console');
+		$both     = $this->countingBootstrapper('both');
+		$unmarked = $this->countingBootstrapper('unmarked');
+
+		$application = new Application($this->createTestConfig(), $this->createDevelopmentEnvironment());
+
+		foreach ([$http, $console, $both, $unmarked] as $bootstrapper) {
+			$application->registerBootstrapper($bootstrapper);
+		}
+
+		$application->bootstrap($this->containerBuilder());
+
+		self::assertSame(1, $http->calls());
+		self::assertSame(0, $console->calls());
+		self::assertSame(1, $both->calls());
+		self::assertSame(1, $unmarked->calls());
 	}
 
 	/**
@@ -311,15 +464,95 @@ final class ApplicationTest extends TestCase
 	}
 
 	/**
-	 * Create a test config with default values.
+	 * A bootstrapper that counts how often it was run.
+	 *
+	 * The kind selects which markers it carries, so the tests can tell a
+	 * web-only bootstrapper from a console-only or an unmarked one.
 	 */
-	private function createTestConfig(): Config
+	private function countingBootstrapper(string $kind): CountingBootstrapperInterface
 	{
-		return new Config([
+		return match ($kind) {
+			'http' => new class implements HttpBootstrapperInterface, CountingBootstrapperInterface {
+				private int $calls = 0;
+
+				public function bootstrap(ContainerInterface $container): void
+				{
+					++$this->calls;
+				}
+
+				public function calls(): int
+				{
+					return $this->calls;
+				}
+			},
+			'console' => new class implements ConsoleBootstrapperInterface, CountingBootstrapperInterface {
+				private int $calls = 0;
+
+				public function bootstrap(ContainerInterface $container): void
+				{
+					++$this->calls;
+				}
+
+				public function calls(): int
+				{
+					return $this->calls;
+				}
+			},
+			'both'  => new class implements
+				HttpBootstrapperInterface,
+				ConsoleBootstrapperInterface,
+				CountingBootstrapperInterface {
+				private int $calls = 0;
+
+				public function bootstrap(ContainerInterface $container): void
+				{
+					++$this->calls;
+				}
+
+				public function calls(): int
+				{
+					return $this->calls;
+				}
+			},
+			default => new class implements CountingBootstrapperInterface {
+				private int $calls = 0;
+
+				public function bootstrap(ContainerInterface $container): void
+				{
+					++$this->calls;
+				}
+
+				public function calls(): int
+				{
+					return $this->calls;
+				}
+			},
+		};
+	}
+
+	/**
+	 * The builder the application is bootstrapped against in the marker tests.
+	 */
+	private function containerBuilder(): BuilderInterface
+	{
+		$builder = self::createStub(BuilderInterface::class);
+		$builder->method('build')->willReturn(self::createStub(ContainerInterface::class));
+
+		return $builder;
+	}
+
+	/**
+	 * Create a test config with default values.
+	 *
+	 * @param array<string, mixed> $extraConfig
+	 */
+	private function createTestConfig(array $extraConfig = []): Config
+	{
+		return new Config(array_merge([
 			'basePath'    => '/app',
 			'runtimePath' => $this->tempRuntimePath,
 			'configPath'  => '/app/config',
-		]);
+		], $extraConfig));
 	}
 
 	/**

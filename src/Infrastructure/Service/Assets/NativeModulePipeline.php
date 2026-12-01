@@ -125,7 +125,9 @@ final class NativeModulePipeline implements PipelineInterface
 		$barePath   = $this->barePath($entry);
 		$file       = $this->publishedPath($provider, $barePath);
 
-		if (!is_file($file)) {
+		$exists = $this->existence[$provider->getId() . "\0" . $barePath] ??= is_file($file);
+
+		if (!$exists) {
 			throw AssetNotFoundException::missingFromOwner($entry, $provider->getId());
 		}
 

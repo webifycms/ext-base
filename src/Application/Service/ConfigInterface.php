@@ -27,14 +27,15 @@ interface ConfigInterface extends KeyValueReaderInterface
 	/**
 	 * The folder names the application uses by default.
 	 */
-	public const string CONFIG_DIR     = 'config';
-	public const string PUBLIC_DIR     = 'public';
-	public const string ASSETS_DIR     = 'assets';
-	public const string RUNTIME_DIR    = 'runtime';
-	public const string EXTENSIONS_DIR = 'extensions';
-	public const string THEMES_DIR     = 'themes';
-	public const string CACHE_DIR      = 'cache';
-	public const string LOG_DIR        = 'log';
+	public const string CONFIG_DIR           = 'config';
+	public const string PUBLIC_DIR           = 'public';
+	public const string ASSETS_DIR           = 'assets';
+	public const string RUNTIME_DIR          = 'runtime';
+	public const string EXTENSIONS_DIR       = 'extensions';
+	public const string THEMES_DIR           = 'themes';
+	public const string CACHE_DIR            = 'cache';
+	public const string ASSET_HASH_CACHE_DIR = 'asset-hashes';
+	public const string LOG_DIR              = 'log';
 
 	/**
 	 * The folder the whole site lives in.

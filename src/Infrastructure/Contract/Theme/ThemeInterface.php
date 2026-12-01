@@ -14,7 +14,8 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Contract\Theme;
 
 use Webify\Base\Domain\ValueObject\TemplatePath;
-use Webify\Base\Infrastructure\Contract\Provider\{AssetsInterface, ServiceInterface};
+use Webify\Base\Infrastructure\Contract\Provider\AssetsInterface;
+use Webify\Base\Infrastructure\ValueObject\LayoutDefinition;
 
 /**
  * A theme: the name, the layout and the files it brings with it.
@@ -52,20 +53,17 @@ interface ThemeInterface
 	public function getTemplatePath(): TemplatePath;
 
 	/**
-	 * The layout the theme wraps its pages in.
+	 * The layouts the theme offers, as its manifest declares them.
 	 *
-	 * The value is a layout name read from the `layout` key of the theme's
-	 * `theme.json`: usually plain (`main` → `templates/layouts/main.php`),
-	 * though a name with a folder in it is allowed, and it is always found
-	 * inside the theme only. Return `null` when the theme has no layout, and
-	 * the rendered view is left unwrapped.
+	 * A layout is a complete document with named regions, and the theme is the
+	 * only place one may come from: it is the theme's identity, not a page.
+	 * Exactly one entry is marked as the default, unless the theme offers no
+	 * layouts at all — a theme that cannot hold a fragment says so by returning
+	 * an empty list.
+	 *
+	 * @return list<LayoutDefinition>
 	 */
-	public function getLayout(): ?string;
-
-	/**
-	 * The theme's own provider of services, or null when it has none.
-	 */
-	public function getProvider(): ?ServiceInterface;
+	public function getLayouts(): array;
 
 	/**
 	 * The theme's own source of files, when it needs one.

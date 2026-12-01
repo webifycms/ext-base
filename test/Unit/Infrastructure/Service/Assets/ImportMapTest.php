@@ -123,8 +123,8 @@ final class ImportMapTest extends TestCase
 		$importMap = $this->createImportMap([$owner], $pipeline);
 
 		self::assertSame(
-			'<script type="importmap">{"imports":{"alpinejs":'
-			. '"http:\/\/localhost\/assets\/deadbeef\/vendor\/alpine.esm.js?v=1234567890"}}</script>',
+			'{"imports":{"alpinejs":'
+			. '"http:\/\/localhost\/assets\/deadbeef\/vendor\/alpine.esm.js?v=1234567890"}}',
 			$importMap->render()
 		);
 	}
@@ -170,11 +170,11 @@ final class ImportMapTest extends TestCase
 		// Sorted keys: a, b, shared. `shared` kept the app's target — the
 		// first declaration wins — and `theme.js` was never resolved.
 		self::assertSame(
-			'<script type="importmap">{"imports":{'
+			'{"imports":{'
 			. '"a":"http:\/\/localhost\/assets\/app\/a1.js",'
 			. '"b":"http:\/\/localhost\/assets\/canvas\/theme-b.js",'
 			. '"shared":"http:\/\/localhost\/assets\/app\/app.js"'
-			. '}}</script>',
+			. '}}',
 			$importMap->render()
 		);
 		self::assertSame(

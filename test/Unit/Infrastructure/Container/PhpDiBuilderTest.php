@@ -19,15 +19,18 @@ use Psr\Container\ContainerInterface;
 use Webify\Base\Application\Service\ConfigInterface;
 use Webify\Base\Infrastructure\Container\PhpDiBuilder;
 use Webify\Base\Infrastructure\Contract\Extension\ExtensionRegistryInterface;
+use Webify\Base\Infrastructure\Contract\Theme\{ResolverInterface as ThemeResolverInterface, ThemeInterface};
 use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Exception\ApplicationException;
 use Webify\Base\Infrastructure\Service\{Application, Config};
 use Webify\Base\Infrastructure\Service\Extension\ExtensionRegistry;
+use Webify\Base\Infrastructure\Service\Theme\Resolver as ThemeResolver;
+use Webify\Base\Infrastructure\Theme\ThemeFactory;
 use Webify\Base\Test\Unit\Infrastructure\Container\Example\{Extension, Service};
 
 /**
- * Proves how the builder assembles the container from providers,
- * bootstrappers, extensions and themes.
+ * Proves how the builder turns the providers, extensions and themes already
+ * held by the application into container entries.
  *
  * @internal
  */
@@ -38,6 +41,8 @@ use Webify\Base\Test\Unit\Infrastructure\Container\Example\{Extension, Service};
 #[UsesClass(Config::class)]
 #[UsesClass(Environment::class)]
 #[UsesClass(ExtensionRegistry::class)]
+#[UsesClass(ThemeResolver::class)]
+#[UsesClass(ThemeFactory::class)]
 final class PhpDiBuilderTest extends TestCase
 {
 	/**
@@ -104,16 +109,47 @@ final class PhpDiBuilderTest extends TestCase
 	}
 
 	/**
-	 * Test that build registers provider definitions from the config.
+	 * The builder exposes the theme resolver the application prepared, so
+	 * services can ask which theme is in use without reading the settings.
+	 */
+	#[Test]
+	public function testBuildMakesThemeResolverAvailable(): void
+	{
+		$app       = $this->createApplication();
+		$builder   = new PhpDiBuilder();
+		$container = $builder->build($app);
+
+		self::assertTrue($container->has(ThemeResolverInterface::class));
+		self::assertSame($app->getThemeResolver(), $container->get(ThemeResolverInterface::class));
+	}
+
+	/**
+	 * The active theme is bound as an entry of its own, so a service that needs
+	 * one theme gets the same one the resolver would choose.
+	 */
+	#[Test]
+	public function testBuildMakesActiveThemeAvailable(): void
+	{
+		$app       = $this->createApplication();
+		$builder   = new PhpDiBuilder();
+		$container = $builder->build($app);
+
+		self::assertTrue($container->has(ThemeInterface::class));
+		self::assertSame($app->getThemeResolver()->active(), $container->get(ThemeInterface::class));
+		self::assertSame('example', $container->get(ThemeInterface::class)->getId());
+	}
+
+	/**
+	 * The builder takes definitions from the providers the application already
+	 * holds, whether the application was given them directly or read them from
+	 * its settings.
 	 */
 	#[Test]
 	public function testBuildRegistersProviderDefinitions(): void
 	{
-		$app = $this->createApplication([
-			'providers' => [
-				Service::class,
-			],
-		]);
+		$app = $this->createApplication();
+		$app->registerProvider(new Service());
+
 		$builder   = new PhpDiBuilder();
 		$container = $builder->build($app);
 
@@ -122,7 +158,8 @@ final class PhpDiBuilderTest extends TestCase
 	}
 
 	/**
-	 * Test that build registers extension provider definitions.
+	 * The application registers an extension's providers, and the builder adds
+	 * the definitions those providers contribute.
 	 */
 	#[Test]
 	public function testBuildRegistersExtensionProviderDefinitions(): void
@@ -140,8 +177,9 @@ final class PhpDiBuilderTest extends TestCase
 	}
 
 	/**
-	 * Test that build registers the configured extensions as a registry, in
-	 * configuration order, for the renderer's view ladder.
+	 * The registry holds the very extensions the application registered, in
+	 * that order, so an extension cannot be replaced by a second instance when
+	 * the renderer looks for a template.
 	 */
 	#[Test]
 	public function testBuildRegistersTheExtensionRegistry(): void
@@ -157,7 +195,7 @@ final class PhpDiBuilderTest extends TestCase
 		$registry = $container->get(ExtensionRegistryInterface::class);
 
 		self::assertInstanceOf(ExtensionRegistry::class, $registry);
-		self::assertSame([$container->get(Extension::class)], $registry->all());
+		self::assertSame($app->getExtensions(), $registry->all());
 	}
 
 	/**

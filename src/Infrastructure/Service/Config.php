@@ -109,7 +109,10 @@ final class Config implements ConfigInterface
 	public function __construct(
 		private readonly array $config
 	) {
-		$this->basePath       = rtrim($this->stringSetting('basePath', dirname(__DIR__, 3)), '/');
+		$this->basePath       = rtrim(
+			$this->stringSetting('basePath', dirname(__DIR__, 3)),
+			'/'
+		);
 		$this->configPath     = rtrim(
 			$this->stringSetting('configPath', $this->basePath . DIRECTORY_SEPARATOR . self::CONFIG_DIR),
 			'/'
@@ -175,7 +178,7 @@ final class Config implements ConfigInterface
 	}
 
 	/**
-	 * Reads a setting that has to be text.
+	 * Reads a setting that has to be texted.
 	 *
 	 * A setting may be present and still hold something else — a path written
 	 * as a number, say. Such a value is dropped in favour of the default

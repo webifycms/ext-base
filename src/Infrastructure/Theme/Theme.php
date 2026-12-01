@@ -14,28 +14,32 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Theme;
 
 use Webify\Base\Domain\ValueObject\TemplatePath;
-use Webify\Base\Infrastructure\Contract\Provider\{AssetsInterface, ServiceInterface};
+use Webify\Base\Infrastructure\Contract\Provider\AssetsInterface;
 use Webify\Base\Infrastructure\Contract\Theme\{ConfigInterface, ThemeInterface};
-use Webify\Base\Infrastructure\Exception\ThemeException;
+use Webify\Base\Infrastructure\Exception\{InvalidLayoutIdentifierException, ThemeException};
 use Webify\Base\Infrastructure\Provider\AssetsDirectory;
+use Webify\Base\Infrastructure\ValueObject\{LayoutDefinition, LayoutIdentifier};
 
-use function class_exists;
+use function is_array;
 use function is_dir;
 use function is_string;
-use function is_subclass_of;
 
 /**
  * The generic, manifest driven theme — the only theme class.
  *
- * Its identity (id/name/version), layout, template path and the PHP it
- * contributes (an optional `serviceProvider` class) are all declared in
- * `theme.json`. Every configured theme — id or path — resolves to this class;
- * a theme ships no base class of its own.
+ * Its identity (id/name/version) and the layouts it offers are declared in
+ * `theme.json`; the templates folder is derived from the theme root. Every
+ * configured theme — id or path — resolves to this class; a theme ships no
+ * class of its own.
  *
- * Both contributed services are built once, in the constructor, and handed
- * out as the same instance on every call: a pipeline identifies its own
- * assets provider by object identity, so a provider that was rebuilt per
- * call would be unrecognizable to it.
+ * A theme contributes no PHP. It is data and files: the renderer that uses
+ * those files lives in the kernel, so a front-end author never installs or
+ * reads PHP to change how a page looks.
+ *
+ * The built-in assets provider is created once, in the constructor, and handed
+ * out as the same instance on every call: a pipeline identifies its own assets
+ * provider by object identity, so a provider rebuilt per call would be
+ * unrecognizable to it.
  */
 final readonly class Theme implements ThemeInterface
 {
@@ -51,27 +55,27 @@ final readonly class Theme implements ThemeInterface
 	public const string ASSETS_DIRECTORY = 'assets';
 
 	/**
-	 * The service provider declared in the manifest, if any.
-	 */
-	private ?ServiceInterface $provider;
-
-	/**
 	 * The built-in assets provider, present when the theme root holds an
 	 * `assets` directory.
 	 */
 	private ?AssetsInterface $assetsProvider;
 
 	/**
-	 * @throws ThemeException when the manifest declares a `serviceProvider`
-	 *                        that does not exist or does not implement
-	 *                        `ServiceInterface`
+	 * The layouts the manifest declares, in the order it declares them.
+	 *
+	 * @var list<LayoutDefinition>
+	 */
+	private array $layouts;
+
+	/**
+	 * @throws ThemeException when the manifest declares no usable id
 	 */
 	public function __construct(
 		private ConfigInterface $config,
 		private string $rootPath
 	) {
-		$this->provider       = $this->resolveProvider();
 		$this->assetsProvider = $this->resolveAssetsProvider();
+		$this->layouts        = $this->resolveLayouts();
 	}
 
 	/**
@@ -145,35 +149,13 @@ final readonly class Theme implements ThemeInterface
 	/**
 	 * {@inheritDoc}
 	 */
-	public function getLayout(): ?string
+	public function getLayouts(): array
 	{
-		$layout = $this->config->get('layout');
-
-		return is_string($layout) && '' !== $layout ? $layout : null;
+		return $this->layouts;
 	}
 
 	/**
-	 * The service provider declared in the manifest, if any — built once in
-	 * the constructor.
-	 *
-	 * A theme contributes PHP the same way an extension does: a
-	 * `ServiceInterface` class named in `theme.json`'s
-	 * `serviceProvider` key, constructed with no arguments. An unresolvable
-	 * class fails loudly rather than degrading into a provider less theme.
-	 */
-	public function getProvider(): ?ServiceInterface
-	{
-		return $this->provider;
-	}
-
-	/**
-	 * The built-in assets provider, present when the theme root holds an
-	 * `assets` directory.
-	 *
-	 * The directory itself IS the declaration "this theme ships assets": no
-	 * manifest key is read, so a theme ships assets by shipping them. The
-	 * provider is a plain directory server — whatever the theme put there is
-	 * published verbatim, whether hand-written or build output.
+	 * {@inheritDoc}
 	 */
 	public function getAssetsProvider(): ?AssetsInterface
 	{
@@ -207,26 +189,78 @@ final readonly class Theme implements ThemeInterface
 	}
 
 	/**
-	 * Resolves the manifest declared service provider, if any.
+	 * Turns the manifest's layout entries into the objects the renderer uses.
 	 *
-	 * @throws ThemeException when the declared class does not exist or does
-	 *                        not implement `ServiceInterface`
+	 * The factory validates every entry before the theme is built, so this is
+	 * a straight conversion. An entry that is still unreadable — a theme built
+	 * from a hand-made config — is skipped rather than allowed to break the
+	 * whole theme, because a layout is optional data.
+	 *
+	 * @return list<LayoutDefinition>
 	 */
-	private function resolveProvider(): ?ServiceInterface
+	private function resolveLayouts(): array
 	{
-		$provider = $this->config->get('serviceProvider');
+		$declared = $this->config->get('layouts');
 
-		if (!is_string($provider) || '' === trim($provider)) {
-			return null;
+		if (!is_array($declared)) {
+			return [];
 		}
 
-		// Checked before building it: naming a class that is absent or that
-		// does not follow the contract is a mistake in the manifest, and must
-		// be reported as one rather than surfacing as a raw PHP error.
-		if (!class_exists($provider) || !is_subclass_of($provider, ServiceInterface::class)) {
-			throw ThemeException::invalidServiceProvider($provider);
+		$layouts = [];
+
+		foreach ($declared as $entry) {
+			if (!is_array($entry)) {
+				continue;
+			}
+
+			$identifier = $entry['identifier'] ?? null;
+
+			if (!is_string($identifier) || '' === $identifier) {
+				continue;
+			}
+
+			try {
+				$layoutIdentifier = LayoutIdentifier::fromString($identifier);
+			} catch (InvalidLayoutIdentifierException) {
+				continue;
+			}
+
+			$label = $entry['label'] ?? null;
+			$file  = $entry['file'] ?? null;
+
+			$layouts[] = new LayoutDefinition(
+				$layoutIdentifier,
+				is_string($label) && '' !== $label ? $label : $identifier,
+				is_string($file) ? $file : '',
+				$this->stringList($entry['regions'] ?? []),
+				$this->stringList($entry['templateTypes'] ?? []),
+				true === ($entry['default'] ?? false),
+				$this->stringList($entry['requiredData'] ?? []),
+			);
 		}
 
-		return new $provider();
+		return $layouts;
+	}
+
+	/**
+	 * The strings in a list, ignoring anything that is not a string.
+	 *
+	 * @return list<string>
+	 */
+	private function stringList(mixed $value): array
+	{
+		if (!is_array($value)) {
+			return [];
+		}
+
+		$strings = [];
+
+		foreach ($value as $item) {
+			if (is_string($item) && '' !== $item) {
+				$strings[] = $item;
+			}
+		}
+
+		return $strings;
 	}
 }

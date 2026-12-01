@@ -15,7 +15,7 @@ namespace Webify\Base\Infrastructure\Theme;
 
 use Webify\Base\Application\Service\ConfigInterface;
 use Webify\Base\Infrastructure\Contract\Theme\ThemeInterface;
-use Webify\Base\Infrastructure\Exception\ThemeException;
+use Webify\Base\Infrastructure\Exception\{InvalidThemeLayoutException, ThemeException};
 use Webify\Base\Infrastructure\Service\Theme\Config;
 
 use function dirname;
@@ -36,10 +36,9 @@ use function json_decode;
  * the single source of theme truth, read and validated exactly once, and the
  * generic {@see Theme} is constructed from it.
  *
- * The manifest may declare a `serviceProvider` class the theme contributes to
- * the container; {@see Theme} resolves it. Nothing about a configured theme is
- * PHP anymore — understanding a theme means reading its manifest, and the
- * factory never branches on shape.
+ * The manifest declares the layouts the theme offers; {@see Theme} builds them.
+ * Nothing about a configured theme is PHP anymore — understanding a theme
+ * means reading its manifest, and the factory never branches on shape.
  */
 final class ThemeFactory
 {
@@ -63,9 +62,9 @@ final class ThemeFactory
 	 *
 	 * @param string $value a theme id or a theme directory path
 	 *
-	 * @throws ThemeException when no theme matches the configured value, or
-	 *                        when the resolved manifest cannot be read or
-	 *                        validated
+	 * @throws ThemeException              when no theme matches the configured
+	 *                                     value, or when the manifest cannot be read
+	 * @throws InvalidThemeLayoutException when the manifest's layouts are unusable
 	 */
 	public function fromConfig(string $value): ThemeInterface
 	{
@@ -129,8 +128,8 @@ final class ThemeFactory
 	 *
 	 * @return array<string, mixed> the parsed manifest data
 	 *
-	 * @throws ThemeException when the file is missing, contains invalid JSON,
-	 *                        or lacks a valid `id` or `name`
+	 * @throws ThemeException              when the file is missing or contains invalid JSON
+	 * @throws InvalidThemeLayoutException when the manifest's layouts do not describe usable layouts
 	 */
 	private function readManifest(string $root): array
 	{
@@ -147,6 +146,6 @@ final class ThemeFactory
 			throw ThemeException::invalidManifest($path);
 		}
 
-		return $this->manifestValidator->validate($decoded, $path);
+		return $this->manifestValidator->validate($decoded, $path, $root);
 	}
 }

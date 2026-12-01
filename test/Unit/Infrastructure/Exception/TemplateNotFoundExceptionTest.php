@@ -42,67 +42,30 @@ final class TemplateNotFoundExceptionTest extends TestCase
 	}
 
 	/**
-	 * Test that the theme-layout factory names the theme that declared a layout it
-	 * does not ship.
+	 * Test that the view factory names the page that could not be found.
 	 */
 	#[Test]
-	public function testForThemeLayoutNamesTheThemeAndTheLayout(): void
+	public function testForViewNamesThePage(): void
 	{
-		$exception = TemplateNotFoundException::forThemeLayout('main', 'canvas');
+		$exception = TemplateNotFoundException::forView('home');
 
 		self::assertSame('base.view', $exception->translation->group);
-		self::assertSame('theme_layout_not_found', $exception->translation->key);
-		self::assertSame(['layout' => 'main', 'theme' => 'canvas'], $exception->translation->params);
-		self::assertStringContainsString('canvas', $exception->getMessage());
-		self::assertStringContainsString('main', $exception->getMessage());
+		self::assertSame('view_not_found', $exception->translation->key);
+		self::assertSame(['view' => 'home'], $exception->translation->params);
+		self::assertStringContainsString('home', $exception->getMessage());
 	}
 
 	/**
-	 * Test that the named-layout factory names the layout and every source searched.
+	 * Test that the partial factory names the partial that no source supplies.
 	 */
 	#[Test]
-	public function testForLayoutNamesTheLayoutAndTheSourcesSearched(): void
+	public function testForPartialNamesThePartial(): void
 	{
-		$exception = TemplateNotFoundException::forLayout(
-			'admin/layouts/main',
-			['/app/templates', '/theme/templates']
-		);
+		$exception = TemplateNotFoundException::forPartial('admin/sidebar');
 
-		self::assertSame('layout_not_found', $exception->translation->key);
-		self::assertSame(
-			[
-				'layout'  => 'admin/layouts/main',
-				'sources' => '/app/templates, /theme/templates',
-			],
-			$exception->translation->params
-		);
-		self::assertStringContainsString('admin/layouts/main', $exception->getMessage());
-		self::assertStringContainsString('/app/templates', $exception->getMessage());
-		self::assertStringContainsString('/theme/templates', $exception->getMessage());
-	}
-
-	/**
-	 * Test that the named-layout factory still reads well when nothing was searched.
-	 */
-	#[Test]
-	public function testForLayoutHandlesAnEmptySourceList(): void
-	{
-		$exception = TemplateNotFoundException::forLayout('main', []);
-
-		self::assertStringContainsString('(no sources)', $exception->getMessage());
-	}
-
-	/**
-	 * Test that the invalid-name factory explains the fixed `layouts/` rule.
-	 */
-	#[Test]
-	public function testForInvalidLayoutNameExplainsTheRule(): void
-	{
-		$exception = TemplateNotFoundException::forInvalidLayoutName('admin/dashboard');
-
-		self::assertSame('invalid_layout_name', $exception->translation->key);
-		self::assertSame(['layout' => 'admin/dashboard'], $exception->translation->params);
-		self::assertStringContainsString('admin/dashboard', $exception->getMessage());
-		self::assertStringContainsString('layouts/', $exception->getMessage());
+		self::assertSame('base.view', $exception->translation->group);
+		self::assertSame('partial_not_found', $exception->translation->key);
+		self::assertSame(['partial' => 'admin/sidebar'], $exception->translation->params);
+		self::assertStringContainsString('admin/sidebar', $exception->getMessage());
 	}
 }

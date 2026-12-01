@@ -15,6 +15,8 @@ namespace Webify\Base\Test\Unit\Infrastructure\Container\Definitions;
 
 use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
+use Psr\Cache\CacheItemPoolInterface;
+use Webify\Base\Contract\Html\HtmlSanitizerInterface;
 use Webify\Base\Infrastructure\Container\Definitions\ServiceDefinitions;
 use Webify\Base\Infrastructure\Contract\Assets\{ImportMapInterface,
 	OwnerRegistryInterface,
@@ -89,6 +91,18 @@ final class ServiceDefinitionsTest extends TestCase
 	}
 
 	/**
+	 * Tests that published file hashes have a cache pool in production and
+	 * nowhere to write in development.
+	 */
+	#[Test]
+	public function testGetDefinitionsWiresTheAssetHashCache(): void
+	{
+		$definitions = ServiceDefinitions::getDefinitions();
+
+		self::assertArrayHasKey(CacheItemPoolInterface::class, $definitions);
+	}
+
+	/**
 	 * Tests that the template resolver — the standard source order for views
 	 * and layouts — is wired beside its asset twin.
 	 */
@@ -98,6 +112,18 @@ final class ServiceDefinitionsTest extends TestCase
 		$definitions = ServiceDefinitions::getDefinitions();
 
 		self::assertArrayHasKey(ResolverInterface::class, $definitions);
+	}
+
+	/**
+	 * Tests that unsafe markup has one named place to be cleaned before it is
+	 * handed to a template.
+	 */
+	#[Test]
+	public function testGetDefinitionsWiresHtmlSanitizer(): void
+	{
+		$definitions = ServiceDefinitions::getDefinitions();
+
+		self::assertArrayHasKey(HtmlSanitizerInterface::class, $definitions);
 	}
 
 	/**

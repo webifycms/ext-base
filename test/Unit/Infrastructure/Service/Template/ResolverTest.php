@@ -17,6 +17,7 @@ use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test, UsesClass};
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Domain\ValueObject\TemplatePath;
+use Webify\Base\Infrastructure\Contract\Assets\OwnerRegistryInterface;
 use Webify\Base\Infrastructure\Contract\Extension\{ExtensionInterface, ExtensionRegistryInterface};
 use Webify\Base\Infrastructure\Contract\Template\ResolverInterface;
 use Webify\Base\Infrastructure\Contract\Theme\{ResolverInterface as ThemeResolverInterface, ThemeInterface};
@@ -25,18 +26,29 @@ use Webify\Base\Infrastructure\Service\Config;
 use Webify\Base\Infrastructure\Service\Template\Resolver;
 use Webify\Base\Infrastructure\ValueObject\TemplateSource;
 
+use function array_diff;
+use function array_map;
+use function dirname;
+use function file_put_contents;
+use function is_dir;
+use function mkdir;
+use function rmdir;
+use function scandir;
+use function sys_get_temp_dir;
+use function uniqid;
+use function unlink;
+
 /**
- * Proves the standard template resolution — which file a
- * template path names, and which source supplied it.
+ * Proves the standard template resolution — which file a template path names,
+ * and which source supplied it.
  *
  * @internal
  */
 #[CoversClass(Resolver::class)]
 #[CoversMethod(Resolver::class, 'sources')]
 #[CoversMethod(Resolver::class, 'resolveView')]
-#[CoversMethod(Resolver::class, 'resolveLayout')]
-#[CoversMethod(Resolver::class, 'resolveThemeLayout')]
 #[UsesClass(Config::class)]
+#[UsesClass(TemplateSource::class)]
 final class ResolverTest extends TestCase
 {
 	/**
@@ -66,7 +78,7 @@ final class ResolverTest extends TestCase
 
 	/**
 	 * Test that the sources are the configured set, highest priority first:
-	 * application, the effective themes active first, then the configured
+	 * application, the active theme, the default theme, then the configured
 	 * extensions in configuration order.
 	 */
 	#[Test]
@@ -78,8 +90,8 @@ final class ResolverTest extends TestCase
 		$one      = $this->makeDir('one');
 		$two      = $this->makeDir('two');
 		$resolver = $this->createResolver(appPath: $app, themes: [
-			$this->createTheme($active, null, 'active'),
-			$this->createTheme($default, null, 'default'),
+			$this->createTheme($active, 'active'),
+			$this->createTheme($default, 'default'),
 		], extensions: [
 			$this->createExtension($one),
 			$this->createExtension($two),
@@ -102,16 +114,16 @@ final class ResolverTest extends TestCase
 		$app   = $this->makeDir('app');
 		$theme = $this->makeDir('theme');
 
-		$this->write($app . '/page.php', '<?php echo "app";');
-		$this->write($theme . '/page.php', '<?php echo "theme";');
+		$this->write($app . '/page.html', 'app');
+		$this->write($theme . '/page.html', 'theme');
 
 		$resolver = $this->createResolver(
 			appPath: $app,
-			themes: [$this->createTheme($theme, null)]
+			themes: [$this->createTheme($theme)]
 		);
-		$view = $resolver->resolveView('page', '.php');
+		$view = $resolver->resolveView('page', '.html');
 
-		self::assertSame($app . '/page.php', $view->file);
+		self::assertSame($app . '/page.html', $view->file);
 		self::assertSame($app, $view->source->path);
 	}
 
@@ -124,16 +136,16 @@ final class ResolverTest extends TestCase
 		$theme = $this->makeDir('theme');
 		$ext   = $this->makeDir('ext');
 
-		$this->write($theme . '/page.php', '<?php echo "theme";');
-		$this->write($ext . '/page.php', '<?php echo "extension";');
+		$this->write($theme . '/page.html', 'theme');
+		$this->write($ext . '/page.html', 'extension');
 
 		$resolver = $this->createResolver(
-			themes: [$this->createTheme($theme, null)],
+			themes: [$this->createTheme($theme)],
 			extensions: [$this->createExtension($ext)]
 		);
-		$view = $resolver->resolveView('page', '.php');
+		$view = $resolver->resolveView('page', '.html');
 
-		self::assertSame($theme . '/page.php', $view->file);
+		self::assertSame($theme . '/page.html', $view->file);
 		self::assertSame($theme, $view->source->path);
 	}
 
@@ -147,16 +159,16 @@ final class ResolverTest extends TestCase
 		$one = $this->makeDir('one');
 		$two = $this->makeDir('two');
 
-		$this->write($one . '/page.php', '<?php echo "one";');
-		$this->write($two . '/page.php', '<?php echo "two";');
+		$this->write($one . '/page.html', 'one');
+		$this->write($two . '/page.html', 'two');
 
 		$resolver = $this->createResolver(extensions: [
 			$this->createExtension($one),
 			$this->createExtension($two),
 		]);
-		$view = $resolver->resolveView('page', '.php');
+		$view = $resolver->resolveView('page', '.html');
 
-		self::assertSame($one . '/page.php', $view->file);
+		self::assertSame($one . '/page.html', $view->file);
 		self::assertSame($one, $view->source->path);
 	}
 
@@ -169,18 +181,18 @@ final class ResolverTest extends TestCase
 	{
 		$app = $this->makeDir('app');
 
-		$this->write($app . '/page.php', '<?php echo "page";');
+		$this->write($app . '/page.html', 'page');
 
 		$resolver = $this->createResolver(appPath: $app);
 
 		self::assertSame(
-			$resolver->resolveView('page', '.php')->file,
-			$resolver->resolveView('/page', '.php')->file
+			$resolver->resolveView('page', '.html')->file,
+			$resolver->resolveView('/page', '.html')->file
 		);
 	}
 
 	/**
-	 * Test that the suffix is an ordinary argument: no source ships a `.php`
+	 * Test that the suffix is an ordinary argument: no source ships a `.twig`
 	 * file, and the same lookup finds the file the suffix names.
 	 */
 	#[Test]
@@ -196,6 +208,23 @@ final class ResolverTest extends TestCase
 	}
 
 	/**
+	 * Test that the relative path travels with the answer, so an error can
+	 * show the path the author wrote rather than a server location.
+	 */
+	#[Test]
+	public function testTheRelativePathIsThePathTheAuthorWrote(): void
+	{
+		$app = $this->makeDir('app');
+
+		$this->write($app . '/admin/page.html', 'page');
+
+		$resolver = $this->createResolver(appPath: $app);
+		$view     = $resolver->resolveView('/admin/page', '.html');
+
+		self::assertSame('admin/page.html', $view->relativePath);
+	}
+
+	/**
 	 * Test that a view no source supplies throws `forView`, naming it.
 	 */
 	#[Test]
@@ -204,207 +233,10 @@ final class ResolverTest extends TestCase
 		$resolver = $this->createResolver();
 
 		try {
-			$resolver->resolveView('nonexistent', '.php');
+			$resolver->resolveView('nonexistent', '.html');
 			self::fail('Expected the missing view to be reported.');
 		} catch (TemplateNotFoundException $exception) {
 			self::assertStringContainsString('nonexistent', $exception->getMessage());
-		}
-	}
-
-	/**
-	 * Test that the theme's declared layout resolves inside the theme only:
-	 * the application ships a same-path `layouts/main.php`, and the theme's
-	 * own file is the one returned.
-	 */
-	#[Test]
-	public function testTheThemeLayoutResolvesInsideTheThemeOnly(): void
-	{
-		$app   = $this->makeDir('app');
-		$theme = $this->makeDir('theme');
-
-		$this->write($theme . '/layouts/main.php', '<main>THEME</main>');
-		$this->write($app . '/layouts/main.php', '<main>APP</main>');
-
-		$resolver = $this->createResolver(
-			appPath: $app,
-			themes: [$this->createTheme($theme, 'main')]
-		);
-
-		self::assertSame($theme . '/layouts/main.php', $resolver->resolveThemeLayout('.php'));
-	}
-
-	/**
-	 * Test that a theme declaring no layout resolves to null — the caller
-	 * renders the view bare.
-	 */
-	#[Test]
-	public function testAThemeDeclaringNoLayoutResolvesToNull(): void
-	{
-		$theme = $this->makeDir('theme');
-
-		$this->write($theme . '/layouts/main.php', '<main>THEME</main>');
-
-		$resolver = $this->createResolver(
-			themes: [$this->createTheme($theme, null)]
-		);
-
-		self::assertNull($resolver->resolveThemeLayout('.php'));
-	}
-
-	/**
-	 * Test that a theme declaring a layout it does not ship throws hard,
-	 * naming the theme and the layout it claimed.
-	 */
-	#[Test]
-	public function testAThemeLayoutThatIsNotShippedThrowsNamingTheTheme(): void
-	{
-		$theme = $this->makeDir('theme');
-
-		$this->write($theme . '/page.php', '<?php echo "Body";');
-
-		$resolver = $this->createResolver(
-			themes: [$this->createTheme($theme, 'main', id: 'canvas')]
-		);
-
-		try {
-			$resolver->resolveThemeLayout('.php');
-			self::fail('Expected the missing theme layout to be reported.');
-		} catch (TemplateNotFoundException $exception) {
-			self::assertStringContainsString('canvas', $exception->getMessage());
-			self::assertStringContainsString('main', $exception->getMessage());
-		}
-	}
-
-	/**
-	 * Test that a named layout resolves in the view's owner first: both the
-	 * application (the view's owner) and the theme ship `layouts/error.php`,
-	 * and the owner's file is returned.
-	 */
-	#[Test]
-	public function testANamedLayoutResolvesInTheOwnerFirst(): void
-	{
-		$app   = $this->makeDir('app');
-		$theme = $this->makeDir('theme');
-
-		$this->write($app . '/error.php', '<?php echo "Body";');
-		$this->write($app . '/layouts/error.php', '[APP]');
-		$this->write($theme . '/layouts/error.php', '[THEME]');
-
-		$resolver = $this->createResolver(
-			appPath: $app,
-			themes: [$this->createTheme($theme, null)]
-		);
-
-		$owner = $resolver->resolveView('error', '.php')->source;
-
-		self::assertSame(
-			$app . '/layouts/error.php',
-			$resolver->resolveLayout('error', $owner, '.php')
-		);
-	}
-
-	/**
-	 * Test that a named layout falls back to the active theme when the owner
-	 * does not ship it.
-	 */
-	#[Test]
-	public function testANamedLayoutFallsBackToTheTheme(): void
-	{
-		$app   = $this->makeDir('app');
-		$theme = $this->makeDir('theme');
-
-		$this->write($app . '/error.php', '<?php echo "Body";');
-		$this->write($theme . '/layouts/error.php', '[THEME]');
-
-		$resolver = $this->createResolver(
-			appPath: $app,
-			themes: [$this->createTheme($theme, null)]
-		);
-
-		$owner = $resolver->resolveView('error', '.php')->source;
-
-		self::assertSame(
-			$theme . '/layouts/error.php',
-			$resolver->resolveLayout('error', $owner, '.php')
-		);
-	}
-
-	/**
-	 * Test that a namespaced layout name resolves its explicit path: a name
-	 * with a `/` is used verbatim from the templates root.
-	 */
-	#[Test]
-	public function testANamespacedLayoutResolvesItsExplicitPath(): void
-	{
-		$theme = $this->makeDir('theme');
-		$this->write($theme . '/admin/layouts/main.php', '<main>layout</main>');
-
-		$ext = $this->makeDir('ext');
-		$this->write($ext . '/dashboard.php', '<?php echo "Body";');
-
-		$resolver = $this->createResolver(
-			themes: [$this->createTheme($theme, null)],
-			extensions: [$this->createExtension($ext)]
-		);
-
-		$owner = $resolver->resolveView('dashboard', '.php')->source;
-
-		self::assertSame(
-			$theme . '/admin/layouts/main.php',
-			$resolver->resolveLayout('admin/layouts/main', $owner, '.php')
-		);
-	}
-
-	/**
-	 * Test that a named layout miss throws `forLayout`, naming the layout and
-	 * every root searched.
-	 */
-	#[Test]
-	public function testANamedLayoutMissThrowsNamingTheSearchedRoots(): void
-	{
-		$app   = $this->makeDir('app');
-		$theme = $this->makeDir('theme');
-
-		// The app owns the view, so the candidates are the app (owner) and the
-		// theme chain, and the report should name both roots.
-		$this->write($app . '/page.php', '<?php echo "Body";');
-
-		$resolver = $this->createResolver(
-			appPath: $app,
-			themes: [$this->createTheme($theme, null)]
-		);
-
-		$owner = $resolver->resolveView('page', '.php')->source;
-
-		try {
-			$resolver->resolveLayout('missing-layout', $owner, '.php');
-			self::fail('Expected the missing named layout to be reported.');
-		} catch (TemplateNotFoundException $exception) {
-			self::assertStringContainsString('missing-layout', $exception->getMessage());
-			self::assertStringContainsString($app, $exception->getMessage());
-			self::assertStringContainsString($theme, $exception->getMessage());
-		}
-	}
-
-	/**
-	 * Test that a namespaced layout name cannot address a view path: a name
-	 * with a `/` but no `layouts/` segment is refused rather than resolved
-	 * verbatim to a view.
-	 */
-	#[Test]
-	public function testANamespacedLayoutNameCannotAddressAViewPath(): void
-	{
-		$app = $this->makeDir('app');
-		$this->write($app . '/admin/dashboard.php', '<?php echo "A VIEW";');
-
-		$resolver = $this->createResolver(appPath: $app);
-		$owner    = $resolver->sources()[0];
-
-		try {
-			$resolver->resolveLayout('admin/dashboard', $owner, '.php');
-			self::fail('Expected a namespaced layout name without a layouts/ folder to be refused.');
-		} catch (TemplateNotFoundException $exception) {
-			self::assertStringContainsString('admin/dashboard', $exception->getMessage());
 		}
 	}
 
@@ -435,7 +267,8 @@ final class ResolverTest extends TestCase
 		return new Resolver(
 			new Config(['templates' => ['path' => $appPath ?? ($this->tempDir . '/app-templates')]]),
 			$themeResolver,
-			$registry
+			$registry,
+			self::createStub(OwnerRegistryInterface::class)
 		);
 	}
 
@@ -470,16 +303,12 @@ final class ResolverTest extends TestCase
 	/**
 	 * Creates a theme stub whose templates resolve from the given directory.
 	 */
-	private function createTheme(
-		string $templatesPath,
-		?string $layout,
-		string $id = 'canvas'
-	): ThemeInterface {
+	private function createTheme(string $templatesPath, string $id = 'canvas'): ThemeInterface
+	{
 		$theme = self::createStub(ThemeInterface::class);
 
 		$theme->method('getId')->willReturn($id);
 		$theme->method('getTemplatePath')->willReturn(TemplatePath::fromString($templatesPath));
-		$theme->method('getLayout')->willReturn($layout);
 
 		return $theme;
 	}

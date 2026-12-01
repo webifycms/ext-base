@@ -11,25 +11,26 @@
  */
 declare(strict_types=1);
 
-namespace Webify\Base\Test\Unit\Infrastructure\Theme\Example\Active;
+namespace Webify\Base\Test\Unit\Infrastructure\Container\Example;
 
 use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 
 /**
- * Example theme service provider fixture — declared by the example active
- * theme's manifest `serviceProvider` key and resolved by the generic theme.
+ * Counts how often the builder asks this provider for its definitions.
  *
  * @internal
  */
-final class ExampleActiveServiceProvider implements ServiceInterface
+final class CountingService implements ServiceInterface
 {
+	public static int $calls = 0;
+
 	/**
 	 * {@inheritDoc}
 	 */
 	public function getDefinitions(): array
 	{
-		return [
-			'active.definition' => 'active-value',
-		];
+		++self::$calls;
+
+		return ['counted.key' => 'counted.value'];
 	}
 }

@@ -45,14 +45,13 @@ package to initialize the local stack setup.
 Navigate to your application `app` directory and copy the sample environment file:
 
 ```bash
-cd app && cp .env.sample .env
+cd app && cp .env.example .env
 ```
 
 Open the newly created `.env` file and adjust the values for your local setup.
-Ensure the environment variables are configured for local debugging:
+Set the environment for local work; debugging is switched on automatically:
 
-* `APP_ENVIRONMENT='development'`
-* `APP_DEBUG=true`
+* `APP_ENV=development`
 
 Add your configured `APP_BASE_URL` value to your local system's host file if you are using a custom local domain.
 
@@ -64,7 +63,7 @@ At this stage, your local folder structure should match this layout:
     ├── app/
     │   ├── ...
     │   ├── .env
-    │   ├── .env.sample
+    │   ├── .env.example
     │   ├── composer.json
     │   ├── composer.lock
     │   ├── src/

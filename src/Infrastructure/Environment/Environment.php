@@ -14,12 +14,12 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Environment;
 
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Exception\ApplicationEnvironmentException;
-
-use function is_string;
 
 /**
  * Which environment the site runs in, and whether debugging is switched on.
+ *
+ * Debugging follows the environment: development shows error details, while
+ * production never does, even when a setting asks for them.
  */
 final readonly class Environment
 {
@@ -33,26 +33,17 @@ final readonly class Environment
 	) {}
 
 	/**
-	 * Reads the environment and the debugging switch from the settings.
-	 *
-	 * @throws ApplicationEnvironmentException if the environment is not defined in the configurations
+	 * Reads the environment from the settings and ties debugging to development.
 	 */
 	public static function prepare(ConfigInterface $config): self
 	{
-		// A setting that is missing and one that holds something other than
-		// text are the same problem: the site has not said which environment it
-		// runs in. `get()` hands back anything at all, so a key being present
-		// does not mean its value can be used.
-		$environment = $config->has('environment') ? $config->get('environment') : null;
+		/** @var string $environment */
+		$environment = $config->get('environment', '');
 
-		if (!is_string($environment)) {
-			throw ApplicationEnvironmentException::notDefinedInConfig();
-		}
+		// Fallback to production as default if not defined in the config.
+		$type = '' !== $environment ? Type::fromString($environment) : Type::Production;
 
-		return new self(
-			Type::fromString($environment),
-			(bool) $config->get('debug', false)
-		);
+		return new self($type, $type->isDevelopment());
 	}
 
 	/**

@@ -31,7 +31,7 @@ use Webify\Base\Infrastructure\Exception\RouteNotFoundException;
  * what a router accepts rather than as "anything at all", so a handler of the
  * wrong shape is refused at the call instead of at request time.
  *
- * @phpstan-type RouteHandler array{0: class-string|object, 1: string}|callable|RequestHandlerInterface|string
+ * @phpstan-type RouteHandler array<string>|callable|RequestHandlerInterface|string
  */
 interface RouterInterface
 {

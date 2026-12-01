@@ -15,6 +15,7 @@ namespace Webify\Base\Test\Unit\Infrastructure\Environment;
 
 use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
+use ValueError;
 use Webify\Base\Infrastructure\Environment\Type;
 
 /**
@@ -62,6 +63,18 @@ final class TypeTest extends TestCase
 
 		self::assertSame(Type::Production, $production);
 		self::assertSame(Type::Development, $development);
+	}
+
+	/**
+	 * A name that is neither of the two environments must not silently become
+	 * production, or a typo would change how a site reports errors.
+	 */
+	#[Test]
+	public function testFromStringRejectsAnUnknownName(): void
+	{
+		$this->expectException(ValueError::class);
+
+		Type::fromString('staging');
 	}
 
 	/**

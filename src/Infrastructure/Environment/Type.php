@@ -13,9 +13,6 @@ declare(strict_types=1);
 
 namespace Webify\Base\Infrastructure\Environment;
 
-use ValueError;
-use Webify\Base\Infrastructure\Exception\ApplicationEnvironmentException;
-
 /**
  * The two environments a site can run in.
  */
@@ -46,10 +43,6 @@ enum Type: string
 	 */
 	public static function fromString(string $value): self
 	{
-		try {
-			return self::from($value);
-		} catch (ValueError) {
-			throw ApplicationEnvironmentException::notDefinedInConfig();
-		}
+		return self::from($value);
 	}
 }

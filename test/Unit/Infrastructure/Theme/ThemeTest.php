@@ -20,8 +20,9 @@ use Webify\Base\Infrastructure\Exception\ThemeException;
 use Webify\Base\Infrastructure\Provider\AssetsDirectory;
 use Webify\Base\Infrastructure\Service\Theme\Config as ThemeConfig;
 use Webify\Base\Infrastructure\Theme\Theme;
-use Webify\Base\Test\Unit\Infrastructure\Theme\Example\Active\ExampleActiveServiceProvider;
+use Webify\Base\Infrastructure\ValueObject\{LayoutDefinition, LayoutIdentifier};
 
+use function array_diff;
 use function is_dir;
 use function mkdir;
 use function rmdir;
@@ -40,8 +41,9 @@ use function unlink;
 #[UsesClass(AssetsDirectory::class)]
 #[UsesClass(ThemeException::class)]
 #[UsesClass(TemplatePath::class)]
+#[UsesClass(LayoutDefinition::class)]
+#[UsesClass(LayoutIdentifier::class)]
 #[UsesClass(Hash::class)]
-#[UsesClass(ExampleActiveServiceProvider::class)]
 final class ThemeTest extends TestCase
 {
 	/**
@@ -74,7 +76,22 @@ final class ThemeTest extends TestCase
 				'id'      => 'mytheme',
 				'name'    => 'My Theme',
 				'version' => '1.2.3',
-				'layout'  => 'main',
+				'layouts' => [
+					[
+						'identifier' => 'default',
+						'label'      => 'Default',
+						'file'       => 'layouts/default.html',
+						'regions'    => ['content'],
+						'default'    => true,
+					],
+					[
+						'identifier'    => 'admin',
+						'label'         => 'Administration',
+						'file'          => 'layouts/admin.html',
+						'regions'       => ['content', 'aside'],
+						'templateTypes' => ['dashboard'],
+					],
+				],
 			]),
 			$this->rootPath
 		);
@@ -143,111 +160,81 @@ final class ThemeTest extends TestCase
 	}
 
 	/**
-	 * Test that the layout is read from the manifest.
+	 * Test that the layouts are read from the manifest, in order.
 	 */
 	#[Test]
-	public function testGetLayoutReadsTheManifest(): void
+	public function testGetLayoutsReadsTheManifest(): void
 	{
-		self::assertSame('main', $this->theme->getLayout());
+		$layouts = $this->theme->getLayouts();
+
+		self::assertCount(2, $layouts);
+		self::assertSame('default', $layouts[0]->identifier->toNative());
+		self::assertSame('Default', $layouts[0]->label);
+		self::assertSame('layouts/default.html', $layouts[0]->file);
+		self::assertSame(['content'], $layouts[0]->regions);
+		self::assertSame([], $layouts[0]->templateTypes);
+		self::assertTrue($layouts[0]->isDefault);
+
+		self::assertSame('admin', $layouts[1]->identifier->toNative());
+		self::assertSame(['content', 'aside'], $layouts[1]->regions);
+		self::assertSame(['dashboard'], $layouts[1]->templateTypes);
+		self::assertFalse($layouts[1]->isDefault);
 	}
 
 	/**
-	 * Test that a theme without a declared layout returns null.
+	 * Test that a theme without layouts offers none.
 	 */
 	#[Test]
-	public function testGetLayoutIsNullWhenNotDeclared(): void
+	public function testGetLayoutsIsEmptyWhenNotDeclared(): void
 	{
 		$theme = $this->createTheme(['id' => 'mytheme']);
 
-		self::assertNull($theme->getLayout());
+		self::assertSame([], $theme->getLayouts());
 	}
 
 	/**
-	 * Test that a non-string layout value is ignored.
+	 * Test that an entry that cannot name a layout is skipped, so a hand-made
+	 * config cannot break the whole theme.
 	 */
 	#[Test]
-	public function testGetLayoutIgnoresNonStringValues(): void
-	{
-		$theme = $this->createTheme(['id' => 'mytheme', 'layout' => 123]);
-
-		self::assertNull($theme->getLayout());
-	}
-
-	/**
-	 * Test that a theme without a declared `serviceProvider` has none.
-	 */
-	#[Test]
-	public function testGetProviderIsNull(): void
-	{
-		self::assertNull($this->theme->getProvider());
-	}
-
-	/**
-	 * Test that the provider declared in the manifest is built and registered.
-	 */
-	#[Test]
-	public function testGetProviderBuildsDeclaredProvider(): void
+	public function testGetLayoutsSkipsUnusableEntries(): void
 	{
 		$theme = $this->createTheme([
-			'id'              => 'mytheme',
-			'serviceProvider' => ExampleActiveServiceProvider::class,
+			'id'      => 'mytheme',
+			'layouts' => [
+				[
+					'identifier' => 'Not A Slug',
+					'file'       => 'layouts/bad.html',
+					'regions'    => ['content'],
+					'default'    => true,
+				],
+				[
+					'identifier' => 'default',
+					'file'       => 'layouts/default.html',
+					'regions'    => ['content'],
+					'default'    => true,
+				],
+			],
 		]);
 
-		$provider = $theme->getProvider();
+		$layouts = $theme->getLayouts();
 
-		self::assertInstanceOf(ExampleActiveServiceProvider::class, $provider);
-		self::assertSame(['active.definition' => 'active-value'], $provider->getDefinitions());
+		self::assertCount(1, $layouts);
+		self::assertSame('default', $layouts[0]->identifier->toNative());
 	}
 
 	/**
-	 * Test that a theme declaring a provider that does not implement the
-	 * provider contract cannot even be built — it fails loudly instead of
-	 * degrading into a providerless theme.
-	 */
-	#[Test]
-	public function testDeclaringANonProviderClassThrows(): void
-	{
-		$this->expectException(ThemeException::class);
-		$this->expectExceptionMessageIsOrContains('must implement');
-
-		$this->createTheme([
-			'id'              => 'mytheme',
-			'serviceProvider' => ThemeConfig::class,
-		]);
-	}
-
-	/**
-	 * Test that a theme declaring a provider class that does not exist cannot
-	 * be built.
-	 */
-	#[Test]
-	public function testDeclaringAnUnknownProviderClassThrows(): void
-	{
-		$this->expectException(ThemeException::class);
-		$this->expectExceptionMessageIsOrContains('must implement');
-
-		$this->createTheme([
-			'id'              => 'mytheme',
-			'serviceProvider' => 'Webify\Base\Test\No\Such\Provider',
-		]);
-	}
-
-	/**
-	 * Test that both contributed services are the same instance on every
-	 * call — a pipeline identifies its own assets provider by object
-	 * identity, so rebuilding it per call would make it unrecognizable.
+	 * Test that the same assets provider is returned on every call — a
+	 * pipeline identifies its own assets provider by object identity, so
+	 * rebuilding it per call would make it unrecognizable.
 	 */
 	#[Test]
 	public function testContributedServiceIdentitiesAreStable(): void
 	{
 		mkdir($this->rootPath . '/assets', 0o755, true);
 
-		$theme = $this->createTheme([
-			'id'              => 'mytheme',
-			'serviceProvider' => ExampleActiveServiceProvider::class,
-		]);
+		$theme = $this->createTheme(['id' => 'mytheme']);
 
-		self::assertSame($theme->getProvider(), $theme->getProvider());
 		self::assertSame($theme->getAssetsProvider(), $theme->getAssetsProvider());
 	}
 

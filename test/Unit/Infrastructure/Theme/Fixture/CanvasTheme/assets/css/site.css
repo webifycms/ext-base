@@ -1,0 +1,8 @@
+/*
+ * The fixture theme's only stylesheet. It exists so the layout's asset
+ * reference points at a real file; the checks in this suite do not read CSS.
+ */
+
+body {
+	font-family: system-ui, sans-serif;
+}

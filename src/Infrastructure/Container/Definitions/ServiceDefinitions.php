@@ -13,8 +13,11 @@ declare(strict_types=1);
 
 namespace Webify\Base\Infrastructure\Container\Definitions;
 
+use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Component\Cache\Adapter\{FilesystemAdapter, NullAdapter};
 use Symfony\Component\Filesystem\Filesystem;
 use Webify\Base\Application\Service\ConfigInterface;
+use Webify\Base\Contract\Html\HtmlSanitizerInterface;
 use Webify\Base\Infrastructure\Contract\Assets\{
 	ImportMapInterface,
 	OwnerRegistryInterface,
@@ -23,18 +26,32 @@ use Webify\Base\Infrastructure\Contract\Assets\{
 };
 use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
 use Webify\Base\Infrastructure\Contract\Extension\ExtensionRegistryInterface;
-use Webify\Base\Infrastructure\Contract\Template\{RendererInterface, ResolverInterface as TemplateResolverInterface};
+use Webify\Base\Infrastructure\Contract\Template\{
+	DocumentInjectorInterface,
+	LayoutResolverInterface,
+	RendererInterface,
+	ResolverInterface as TemplateResolverInterface,
+};
 use Webify\Base\Infrastructure\Contract\Theme\ResolverInterface as ThemeResolverInterface;
-use Webify\Base\Infrastructure\Contract\Url\{CurrentInterface, GeneratorInterface};
+use Webify\Base\Infrastructure\Contract\Url\{BaseInterface, CurrentInterface, GeneratorInterface};
 use Webify\Base\Infrastructure\Contract\View\ViewInterface;
-use Webify\Base\Infrastructure\Service\Assets\{ImportMap, NativeModulePipeline, OwnerRegistry, Publisher};
-use Webify\Base\Infrastructure\Service\Template\Resolver as TemplateResolver;
+use Webify\Base\Infrastructure\Environment\Environment;
+use Webify\Base\Infrastructure\Service\Assets\{
+	CompositeDocumentInjector,
+	ImportMap,
+	ImportMapDocumentInjector,
+	NativeModulePipeline,
+	OwnerRegistry,
+	Publisher,
+};
+use Webify\Base\Infrastructure\Service\Html\HtmlSanitizer;
+use Webify\Base\Infrastructure\Service\Template\{HtmlRenderer, LayoutResolver, Resolver as TemplateResolver};
 use Webify\Base\Infrastructure\Service\View\View;
 
-use function DI\{autowire, get};
+use function DI\{autowire, factory, get};
 
 /**
- * The definitions for themes, templates and assets.
+ * The definitions for uncategorized services.
  */
 final class ServiceDefinitions implements DefinitionsInterface
 {
@@ -56,20 +73,46 @@ final class ServiceDefinitions implements DefinitionsInterface
 				),
 			PublisherInterface::class                           => autowire(Publisher::class)
 				->constructor(get(ConfigInterface::class), get(Filesystem::class)),
-			PipelineInterface::class                            => autowire(NativeModulePipeline::class),
+			CacheItemPoolInterface::class                       => factory(
+				static function (ConfigInterface $config, Environment $environment): CacheItemPoolInterface {
+					if (!$environment->isProduction()) {
+						return new NullAdapter();
+					}
+
+					return new FilesystemAdapter(
+						'assets',
+						0,
+						$config->cachePath . '/' . ConfigInterface::ASSET_HASH_CACHE_DIR
+					);
+				}
+			),
+			PipelineInterface::class                            => autowire(NativeModulePipeline::class)
+				->constructor(
+					get(ConfigInterface::class),
+					get(BaseInterface::class),
+					get(CacheItemPoolInterface::class)
+				),
 			TemplateResolverInterface::class                    => autowire(TemplateResolver::class)
 				->constructor(
 					get(ConfigInterface::class),
 					get(ThemeResolverInterface::class),
-					get(ExtensionRegistryInterface::class)
+					get(ExtensionRegistryInterface::class),
+					get(OwnerRegistryInterface::class)
 				),
+			LayoutResolverInterface::class                      => autowire(LayoutResolver::class),
+			HtmlSanitizerInterface::class                       => autowire(HtmlSanitizer::class),
+			RendererInterface::class                            => autowire(HtmlRenderer::class),
+			DocumentInjectorInterface::class                    => factory(
+				static function (ImportMapDocumentInjector $injector): CompositeDocumentInjector {
+					return new CompositeDocumentInjector($injector);
+				}
+			),
 			ViewInterface::class                                => autowire(View::class)
 				->constructor(
 					get(GeneratorInterface::class),
 					get(PipelineInterface::class),
 					get(RendererInterface::class),
 					get(OwnerRegistryInterface::class),
-					get(ImportMapInterface::class),
 					get(CurrentInterface::class)
 				),
 		];

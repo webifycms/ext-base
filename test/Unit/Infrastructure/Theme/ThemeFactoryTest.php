@@ -208,28 +208,6 @@ final class ThemeFactoryTest extends TestCase
 	}
 
 	/**
-	 * Test that fromConfig throws when the manifest declares a `serviceProvider`
-	 * that is not a non-empty string.
-	 */
-	#[Test]
-	public function testFromConfigThrowsWhenServiceProviderIsNotAString(): void
-	{
-		$dir = $this->tempDir . '/themes/badprovider';
-
-		mkdir($dir, 0o755, true);
-		file_put_contents($dir . '/theme.json', (string) json_encode([
-			'id'              => 'badprovider',
-			'name'            => 'Bad Provider Theme',
-			'serviceProvider' => 42,
-		]));
-
-		$this->expectException(ThemeException::class);
-		$this->expectExceptionMessageIsOrContains('Invalid manifest data from');
-
-		$this->createFactory()->fromConfig($dir);
-	}
-
-	/**
 	 * Create a real config instance backed by the temporary base path.
 	 */
 	private function createConfig(): Config

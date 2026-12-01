@@ -14,9 +14,9 @@ declare(strict_types=1);
 namespace Webify\Base\Test\Unit\Infrastructure\Service\Routing;
 
 use League\Route\Http\Exception\NotFoundException;
-use League\Route\Router;
+use League\Route\{Router, RouterInterface as LeagueDispatcherInterface};
 use Nyholm\Psr7\Factory\Psr17Factory;
-use Nyholm\Psr7\ServerRequest;
+use Nyholm\Psr7\{Response, ServerRequest};
 use PHPUnit\Framework\Attributes\{CoversClass, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
@@ -290,6 +290,31 @@ final class LeagueRouterTest extends TestCase
 		$this->expectException(RouteNotFoundException::class);
 
 		$this->router->routeTemplate('missing');
+	}
+
+	/**
+	 * A separate dispatcher answers requests while routes stay on the router.
+	 *
+	 * Production hands over a cached router here; the adapter must still add
+	 * routes and resolve names through the plain router.
+	 */
+	#[Test]
+	public function testASeparateDispatcherAnswersRequests(): void
+	{
+		$routes     = new Router();
+		$dispatcher = self::createStub(LeagueDispatcherInterface::class);
+		$dispatcher->method('dispatch')->willReturnCallback(
+			static fn (): ResponseInterface => new Response()->withHeader('X-Handler', 'dispatched')
+		);
+		$router = new LeagueRouter($routes, $dispatcher);
+
+		$router->get('/post/{id}', self::handler('post.show'), 'post.show');
+
+		self::assertSame(
+			'dispatched',
+			$router->dispatch(new ServerRequest('GET', '/post/5'))->getHeaderLine('X-Handler')
+		);
+		self::assertSame('/post/{id}', $router->routeTemplate('post.show'));
 	}
 
 	/**

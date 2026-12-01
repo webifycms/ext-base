@@ -1,0 +1,23 @@
+{
+	"id": "canvas-fixture",
+	"name": "Canvas Fixture",
+	"version": "0.0.0",
+	"description": "A small theme used to check the files a theme ships.",
+	"layouts": [
+		{
+			"identifier": "default",
+			"label": "Default",
+			"file": "layouts/default.html",
+			"regions": ["content"],
+			"templateTypes": ["page", "home"],
+			"default": true
+		},
+		{
+			"identifier": "admin",
+			"label": "Administration",
+			"file": "layouts/admin.html",
+			"regions": ["content"],
+			"templateTypes": ["dashboard"]
+		}
+	]
+}

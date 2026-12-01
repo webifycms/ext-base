@@ -112,6 +112,54 @@ final class ArchitectureSpec
 	}
 
 	/**
+	 * Checks that only the outer layer touches PHP's HTML parser.
+	 *
+	 * The parser and the node types it returns belong to the machinery that
+	 * builds a page. Letting a rule of the business or a shared contract name
+	 * them would tie that code to one parser and make a different engine, or a
+	 * test double, impossible to put in its place.
+	 */
+	public function testOnlyInfrastructureUsesTheDomExtension(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::all())
+			->excluding(
+				Selector::inNamespace('Webify\Base\Infrastructure'),
+				Selector::inNamespace('Webify\Base\Test'),
+			)
+			->shouldNot()
+			->dependOn()
+			->classes(Selector::inNamespace('Dom'))
+			->because('Only Infrastructure may depend on the DOM parser')
+		;
+	}
+
+	/**
+	 * Checks that the rules of the business never name the template or asset
+	 * machinery.
+	 *
+	 * Pages and files are an outer concern. A domain class that read a template
+	 * or an asset path would have to change whenever the delivery layer does,
+	 * even though the business rule itself has not changed.
+	 */
+	public function testDomainDoesNotDependOnTemplateOrAssetInfrastructure(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace('Webify\Base\Domain'))
+			->shouldNot()
+			->dependOn()
+			->classes(
+				Selector::inNamespace('Webify\Base\Infrastructure\Service\Template'),
+				Selector::inNamespace('Webify\Base\Infrastructure\Service\Assets'),
+				Selector::inNamespace('Webify\Base\Infrastructure\Contract\Template'),
+				Selector::inNamespace('Webify\Base\Infrastructure\Contract\Assets'),
+				Selector::inNamespace('Webify\Base\Infrastructure\Contract\View'),
+			)
+			->because('Domain must not depend on template or asset infrastructure')
+		;
+	}
+
+	/**
 	 * Checks that every error raised in `src/Domain` is an ordinary PHP
 	 * exception, so that one catch can handle them all.
 	 */

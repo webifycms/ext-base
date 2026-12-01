@@ -16,10 +16,15 @@ namespace Webify\Base\Infrastructure\Service\Routing;
 use InvalidArgumentException;
 use League\Route\Http\Exception\NotFoundException;
 use League\Route\{Route, Router};
+use League\Route\RouterInterface as LeagueDispatcherInterface;
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use Psr\Http\Server\RequestHandlerInterface;
+use Stringable;
 use Webify\Base\Infrastructure\Contract\Routing\RouterInterface;
 use Webify\Base\Infrastructure\Exception\RouteNotFoundException;
+
+use function get_debug_type;
+use function sprintf;
 
 /**
  * Implementation for router using League router.
@@ -31,17 +36,29 @@ use Webify\Base\Infrastructure\Exception\RouteNotFoundException;
  * therefore accumulated here and every route is mapped on the root router,
  * which also means group callbacks run eagerly at registration time rather
  * than being collected lazily at dispatch.
+ *
+ * Routes are always added to the plain league router, because that is where
+ * names and paths live. A second object may answer requests: production hands
+ * over league's cached router, which builds its own dispatch data from the
+ * same route list.
  */
-final readonly class LeagueRouter implements RouterInterface
+final class LeagueRouter implements RouterInterface
 {
+	private LeagueDispatcherInterface $dispatcher;
+
 	/**
-	 * @param string $prefix the group scope prefix applied to every route mapped
-	 *                       through this instance ('' at the root scope)
+	 * @param Router                         $router     the router routes are added to and named routes are read from
+	 * @param null|LeagueDispatcherInterface $dispatcher the router that answers requests, defaulting to the one above
+	 * @param string                         $prefix     the group scope prefix applied to every route mapped
+	 *                                                   through this instance ('' at the root scope)
 	 */
 	public function __construct(
 		private Router $router,
-		private string $prefix = ''
-	) {}
+		?LeagueDispatcherInterface $dispatcher = null,
+		private readonly string $prefix = ''
+	) {
+		$this->dispatcher = $dispatcher ?? $this->router;
+	}
 
 	/**
 	 * {@inheritDoc}
@@ -161,6 +178,7 @@ final readonly class LeagueRouter implements RouterInterface
 		$callback(
 			new self(
 				$this->router,
+				$this->dispatcher,
 				rtrim($this->prefix . '/' . $normalized, '/')
 			)
 		);
@@ -174,7 +192,7 @@ final readonly class LeagueRouter implements RouterInterface
 	public function dispatch(ServerRequestInterface $request): ResponseInterface
 	{
 		try {
-			return $this->router->dispatch($request);
+			return $this->dispatcher->dispatch($request);
 		} catch (NotFoundException $exception) {
 			// Thrown by the strategy's not-found decorator so the kernel and the
 			// error handler see the router-agnostic shape instead of a league type.
@@ -195,7 +213,24 @@ final readonly class LeagueRouter implements RouterInterface
 	 */
 	public function generate(string $name, array $parameters = []): string
 	{
-		return $this->namedRoute($name)->getPath($parameters);
+		// League replaces text inside the path, so a number or another
+		// stringable value is turned into the text that goes into the path.
+		$replacements = [];
+
+		foreach ($parameters as $wildcard => $value) {
+			if (!is_scalar($value) && !$value instanceof Stringable) {
+				throw new InvalidArgumentException(sprintf(
+					'Route "%s" cannot use a value of type %s for "%s".',
+					$name,
+					get_debug_type($value),
+					$wildcard
+				));
+			}
+
+			$replacements[(string) $wildcard] = (string) $value;
+		}
+
+		return $this->namedRoute($name)->getPath($replacements);
 	}
 
 	/**

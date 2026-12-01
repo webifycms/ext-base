@@ -13,25 +13,26 @@ declare(strict_types=1);
 
 namespace Webify\Base\Infrastructure\ValueObject;
 
-use Webify\Base\Infrastructure\Contract\Assets\PipelineInterface;
+use Webify\Base\Infrastructure\Contract\Provider\AssetsInterface;
 
 /**
  * One place a page or a layout may come from.
  *
- * A source is a templates folder and nothing else: the resolver walks an
- * ordered list of sources and lets the first one holding the file decide what
- * is shown. It deliberately carries no owner for files, because files do not
- * follow the template — they are looked for separately, in the application, the
- * active theme, the default theme and the extensions
- * ({@see PipelineInterface}), where the first owner that publishes the
- * file wins.
+ * A source is a templates folder and the package that owns its files. The
+ * resolver walks an ordered list of sources and lets the first one holding the
+ * file decide what is shown. The owner travels with the folder because a
+ * template's `assets/…` reference means "a file of the package that wrote
+ * this template", and a file only knows that once its source is known.
  */
 final readonly class TemplateSource
 {
 	/**
-	 * @param string $path the templates path, without a trailing slash
+	 * @param string               $path   the templates path, without a trailing slash
+	 * @param null|AssetsInterface $assets the package that ships this source's files,
+	 *                                     or null when it ships none
 	 */
 	public function __construct(
 		public string $path,
+		public ?AssetsInterface $assets = null,
 	) {}
 }

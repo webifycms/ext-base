@@ -30,7 +30,6 @@ use function is_string;
 use function json_encode;
 use function ksort;
 use function rtrim;
-use function sprintf;
 
 /**
  * The import map, built by combining the `assets.php` files of every owner.
@@ -76,7 +75,10 @@ final class ImportMap implements ImportMapInterface
 	}
 
 	/**
-	 * Builds the merged map, or an empty string when nothing is declared.
+	 * Builds the merged map as JSON, or an empty string when nothing is declared.
+	 *
+	 * Only the JSON is built here. The injector makes the script element, so a
+	 * page does not have to parse the map back out of HTML before adding it.
 	 *
 	 * @throws AssetNotFoundException                     when a declared target is not published
 	 * @throws InvalidAssetImportsException|JsonException when a declaration file is malformed
@@ -109,12 +111,9 @@ final class ImportMap implements ImportMapInterface
 
 		ksort($resolved);
 
-		return sprintf(
-			'<script type="importmap">%s</script>',
-			json_encode(
-				['imports' => $resolved],
-				\JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_THROW_ON_ERROR
-			)
+		return json_encode(
+			['imports' => $resolved],
+			\JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_THROW_ON_ERROR
 		);
 	}
 

@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Presentation\Http\Controller;
 
 use Psr\Http\Message\{ResponseFactoryInterface, ResponseInterface, StreamFactoryInterface};
-use Webify\Base\Infrastructure\Contract\Template\Layout;
+use Webify\Base\Infrastructure\Contract\Template\LayoutSelection;
 use Webify\Base\Infrastructure\Contract\View\ViewInterface;
 
 /**
@@ -40,14 +40,14 @@ abstract readonly class Controller
 	 * inherits it — most importantly the error page shown when this page
 	 * fails.
 	 *
-	 * @param string               $template the template path or name, file extension not required
-	 * @param array<string, mixed> $data     the data to pass to the template
-	 * @param Layout|string        $layout   how the view is wrapped; defaults to the active theme's layout
+	 * @param string                 $template the template path or name, file extension not required
+	 * @param array<string, mixed>   $data     the data to pass to the template
+	 * @param LayoutSelection|string $layout   how the view is wrapped; defaults to the active theme's layout
 	 */
 	protected function render(
 		string $template,
 		array $data = [],
-		Layout|string $layout = Layout::Theme
+		LayoutSelection|string $layout = LayoutSelection::Auto
 	): ResponseInterface {
 		return $this->html($this->view->render($template, $data, $layout));
 	}

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Webify\Base\Test\Unit\Infrastructure\Container\Definitions;
 
 use DI\ContainerBuilder;
+use League\Route\Cache\{FileCache, Router as CachedRouter};
 use League\Route\Router;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
@@ -24,11 +25,13 @@ use Psr\Http\Message\ResponseInterface;
 use Webify\Base\Application\Service\ConfigInterface;
 use Webify\Base\Infrastructure\Container\Definitions\HttpDefinitions;
 use Webify\Base\Infrastructure\Contract\Http\{CurrentRequestInterface, CurrentRequestWriterInterface};
+use Webify\Base\Infrastructure\Contract\Routing\RouterInterface;
 use Webify\Base\Infrastructure\Contract\Url\{CurrentInterface, Type};
 use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Presentation\Http\Middleware\CaptureCurrentRequest;
 use Webify\Base\Infrastructure\Service\Config;
 use Webify\Base\Infrastructure\Service\Http\CurrentRequest;
+use Webify\Base\Infrastructure\Service\Routing\LeagueRouter;
 use Webify\Base\Infrastructure\Service\Url\{Base, Current};
 
 use function array_diff;
@@ -56,6 +59,9 @@ use function scandir;
 #[UsesClass(Psr17Factory::class)]
 #[UsesClass(Response::class)]
 #[UsesClass(Router::class)]
+#[UsesClass(LeagueRouter::class)]
+#[UsesClass(CachedRouter::class)]
+#[UsesClass(FileCache::class)]
 final class HttpDefinitionsWiringTest extends TestCase
 {
 	/**
@@ -70,7 +76,7 @@ final class HttpDefinitionsWiringTest extends TestCase
 	{
 		$this->tempRuntimePath = sys_get_temp_dir() . '/webify_wiring_' . uniqid();
 
-		mkdir($this->tempRuntimePath, 0o755, true);
+		mkdir($this->tempRuntimePath . '/cache', 0o755, true);
 	}
 
 	/**
@@ -235,6 +241,52 @@ final class HttpDefinitionsWiringTest extends TestCase
 	}
 
 	/**
+	 * Production routes through the cached router and writes the cache file.
+	 */
+	#[Test]
+	public function testProductionWrapsTheRouterInTheCache(): void
+	{
+		$container = $this->createContainer([], 'production');
+		$router    = $container->get(RouterInterface::class);
+
+		self::assertInstanceOf(LeagueRouter::class, $router);
+
+		$this->router($container)->get('/cached', static fn (): ResponseInterface => new Response());
+
+		// The cached router replaces the file on the first dispatch. A stale
+		// value makes it take the same read-and-replace path as a real deploy.
+		$cacheFile = $this->tempRuntimePath . '/cache/routes.cache';
+
+		file_put_contents($cacheFile, 'stale');
+
+		$response = $router->dispatch(
+			new Psr17Factory()->createServerRequest('GET', 'https://example.com/cached')
+		);
+
+		self::assertSame(200, $response->getStatusCode());
+		self::assertFileExists($cacheFile);
+		self::assertStringContainsString('signature', (string) file_get_contents($cacheFile));
+	}
+
+	/**
+	 * Development routes directly, so no route cache is written.
+	 */
+	#[Test]
+	public function testDevelopmentWritesNoRouteCache(): void
+	{
+		$container = $this->createContainer();
+		$router    = $container->get(RouterInterface::class);
+
+		self::assertInstanceOf(RouterInterface::class, $router);
+
+		$this->router($container)->get('/live', static fn (): ResponseInterface => new Response());
+
+		$router->dispatch(new Psr17Factory()->createServerRequest('GET', 'https://example.com/live'));
+
+		self::assertFileDoesNotExist($this->tempRuntimePath . '/cache/routes.cache');
+	}
+
+	/**
 	 * Resolve the shared league router the definitions register.
 	 */
 	private function router(ContainerInterface $container): Router
@@ -267,7 +319,7 @@ final class HttpDefinitionsWiringTest extends TestCase
 	 *
 	 * @param array<string, mixed> $extraConfig
 	 */
-	private function createContainer(array $extraConfig = []): ContainerInterface
+	private function createContainer(array $extraConfig = [], string $environment = 'development'): ContainerInterface
 	{
 		$config = new Config(array_merge([
 			'basePath'    => '/app',
@@ -281,7 +333,7 @@ final class HttpDefinitionsWiringTest extends TestCase
 		$envConfig->method('has')->willReturn(true);
 		$envConfig->method('get')->willReturnCallback(
 			static fn (string $key, mixed $default = null): mixed => match ($key) {
-				'environment' => 'development',
+				'environment' => $environment,
 				'debug'       => false,
 				default       => $default,
 			}
