@@ -18,8 +18,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Application as ConsoleApplication;
+use Webify\Base\Application\Assets\{ProviderQueryInterface, PublisherInterface};
 use Webify\Base\Domain\Event\DomainEventPublisherInterface;
-use Webify\Base\Infrastructure\Contract\Assets\PublisherInterface;
 use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 use Webify\Base\Infrastructure\Provider\Service;
 
@@ -55,5 +55,6 @@ final class ServiceTest extends TestCase
 		self::assertArrayHasKey(DomainEventPublisherInterface::class, $definitions);
 		self::assertArrayHasKey(LoggerInterface::class, $definitions);
 		self::assertArrayHasKey(PublisherInterface::class, $definitions);
+		self::assertArrayHasKey(ProviderQueryInterface::class, $definitions);
 	}
 }

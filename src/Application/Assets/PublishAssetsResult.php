@@ -11,15 +11,15 @@
  */
 declare(strict_types=1);
 
-namespace Webify\Base\Test\Unit\Contract\Collection\Fixture;
+namespace Webify\Base\Application\Assets;
 
 /**
- * The shape of a thing a collection is allowed to hold.
+ * Outcome of publishing: one entry per source that was published.
  */
-interface ItemInterface
+final readonly class PublishAssetsResult
 {
 	/**
-	 * The value this thing carries.
+	 * @param list<array{label: string, id: string}> $published
 	 */
-	public function getValue(): string;
+	public function __construct(public array $published) {}
 }

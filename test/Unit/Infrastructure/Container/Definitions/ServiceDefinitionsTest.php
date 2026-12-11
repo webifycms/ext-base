@@ -16,13 +16,18 @@ namespace Webify\Base\Test\Unit\Infrastructure\Container\Definitions;
 use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemPoolInterface;
+use Webify\Base\Application\Assets\{ProviderQueryInterface, PublisherInterface};
 use Webify\Base\Contract\Html\HtmlSanitizerInterface;
 use Webify\Base\Infrastructure\Container\Definitions\ServiceDefinitions;
-use Webify\Base\Infrastructure\Contract\Assets\{ImportMapInterface,
+use Webify\Base\Infrastructure\Contract\Assets\{
+	ImportMapInterface,
 	OwnerRegistryInterface,
 	PipelineInterface,
-	PublisherInterface,};
+	WatcherInterface,
+};
 use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
+use Webify\Base\Infrastructure\Contract\File\WatcherInterface as FileWatcherInterface;
+use Webify\Base\Infrastructure\Contract\Signal\StopSignalInterface;
 use Webify\Base\Infrastructure\Contract\Template\ResolverInterface;
 use Webify\Base\Infrastructure\Contract\View\ViewInterface;
 
@@ -63,6 +68,17 @@ final class ServiceDefinitionsTest extends TestCase
 		$definitions = ServiceDefinitions::getDefinitions();
 
 		self::assertArrayHasKey(OwnerRegistryInterface::class, $definitions);
+	}
+
+	/**
+	 * Tests that the read side of publishing is wired to the owner registry.
+	 */
+	#[Test]
+	public function testGetDefinitionsWiresTheAssetsProviderQuery(): void
+	{
+		$definitions = ServiceDefinitions::getDefinitions();
+
+		self::assertArrayHasKey(ProviderQueryInterface::class, $definitions);
 	}
 
 	/**
@@ -124,6 +140,21 @@ final class ServiceDefinitionsTest extends TestCase
 		$definitions = ServiceDefinitions::getDefinitions();
 
 		self::assertArrayHasKey(HtmlSanitizerInterface::class, $definitions);
+	}
+
+	/**
+	 * Tests that the assets watcher is wired, so the watch command gets the
+	 * same list of sources the publisher copies from, on top of the file
+	 * watcher that notices a change.
+	 */
+	#[Test]
+	public function testGetDefinitionsWiresTheAssetsWatcher(): void
+	{
+		$definitions = ServiceDefinitions::getDefinitions();
+
+		self::assertArrayHasKey(WatcherInterface::class, $definitions);
+		self::assertArrayHasKey(FileWatcherInterface::class, $definitions);
+		self::assertArrayHasKey(StopSignalInterface::class, $definitions);
 	}
 
 	/**

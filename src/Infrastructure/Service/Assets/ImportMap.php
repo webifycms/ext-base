@@ -24,20 +24,22 @@ use Webify\Base\Infrastructure\Exception\{AssetNotFoundException,
 	InvalidAssetNameException,};
 use Webify\Base\Infrastructure\ValueObject\Assets\Name;
 
+use function file_get_contents;
 use function is_array;
 use function is_file;
 use function is_string;
+use function json_decode;
 use function json_encode;
 use function ksort;
 use function rtrim;
 
 /**
- * The import map, built by combining the `assets.php` files of every owner.
+ * The import map, built by combining the `imports.json` files of every owner.
  *
  * Each owner may put a list of bare names and where they point in a file
- * called `assets.php` next to its files. That file is read from the source
- * folder, not from `public/assets/`: it is PHP that can run, and nothing that
- * can run must be copied into the folder served to visitors.
+ * called `imports.json` inside its assets source folder. That file is read
+ * from the source folder, not from `public/assets/`, and it is never copied
+ * into the published webroot.
  *
  * The owners are asked in the same order as files are looked for: the first
  * owner to declare a bare name wins, so the application can replace one an
@@ -51,10 +53,10 @@ final class ImportMap implements ImportMapInterface
 {
 	/**
 	 * The name of the file that holds declarations, inside an owner's source
-	 * folder. This file is read from source, not from the served folder, and
-	 * the publisher must keep it out of the webroot.
+	 * assets folder. This file is read from source, not from the served folder,
+	 * and the publisher must keep it out of the webroot.
 	 */
-	public const string IMPORTS_FILE = 'assets.php';
+	public const string IMPORTS_FILE = 'imports.json';
 
 	/**
 	 * The built map, kept for the rest of this request.
@@ -80,8 +82,8 @@ final class ImportMap implements ImportMapInterface
 	 * Only the JSON is built here. The injector makes the script element, so a
 	 * page does not have to parse the map back out of HTML before adding it.
 	 *
-	 * @throws AssetNotFoundException                     when a declared target is not published
-	 * @throws InvalidAssetImportsException|JsonException when a declaration file is malformed
+	 * @throws AssetNotFoundException       when a declared target is not published
+	 * @throws InvalidAssetImportsException when a declaration file is malformed
 	 */
 	private function build(): string
 	{
@@ -132,7 +134,17 @@ final class ImportMap implements ImportMapInterface
 			return [];
 		}
 
-		$data = require $file;
+		$contents = file_get_contents($file);
+
+		if (false === $contents) {
+			throw InvalidAssetImportsException::invalidShape($file);
+		}
+
+		try {
+			$data = json_decode($contents, true, 512, \JSON_THROW_ON_ERROR);
+		} catch (JsonException) {
+			throw InvalidAssetImportsException::invalidShape($file);
+		}
 
 		if (!is_array($data)) {
 			throw InvalidAssetImportsException::invalidShape($file);

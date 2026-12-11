@@ -20,7 +20,7 @@ use Webify\Base\Contract\Translation\ExceptionTranslation;
 use function sprintf;
 
 /**
- * Raised when an owner's `assets.php` does not have the expected shape.
+ * Raised when an owner's `imports.json` does not have the expected shape.
  *
  * The file is written by hand and read while the page is being built, so a
  * broken one fails loudly and names the file, rather than quietly producing
@@ -54,8 +54,8 @@ final class InvalidAssetImportsException extends RuntimeException implements Tra
 				['file' => $file]
 			),
 			sprintf(
-				'Asset imports file "%s" must return an array with an optional '
-				. '"imports" key mapping bare specifiers to relative paths.',
+				'Asset imports file "%s" must be valid JSON with an optional '
+				. '"imports" object mapping bare specifiers to relative paths.',
 				$file
 			)
 		);

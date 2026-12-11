@@ -9,7 +9,9 @@ extensions composable.
 ## Layout
 
 ```
-src/Application/        # application-layer service contracts (ConfigInterface)
+src/Application/        # application layer: Assets/{ProviderInterface, PublisherInterface,
+                        #   ProviderQueryInterface, PublishAssetsAction, PublishAssetsResult}
+                        #   and Service/ConfigInterface
 src/Contract/           # shared contracts: Collection, Translation, Exception, helpers,
                         #   Html/SafeHtml (the only acceptable input to a raw-HTML binding)
 src/Domain/
@@ -22,8 +24,12 @@ src/Domain/
 src/Infrastructure/
   Container/            # PhpDiBuilder
   Container/Definitions/# Console, Event, Http, Logging definition groups
-  Contract/             # ExtensionInterface, ServiceInterface, BootstrapperInterface,
-                        # definition groups, error handler, escaper,
+  Contract/             # ExtensionInterface, ServiceInterface, definition groups,
+                        # HttpBootstrapperInterface, ConsoleBootstrapperInterface,
+                        # error handler, escaper,
+                        # Assets/{ImportMapInterface, OwnerRegistryInterface,
+                        #   PipelineInterface, WatcherInterface},
+                        # File/WatcherInterface, Signal/StopSignalInterface,
                         # Template/{RendererInterface, ResolverInterface, LayoutSelection,
                         #   LayoutResolverInterface, DocumentInjectorInterface}
   Environment/
@@ -32,6 +38,8 @@ src/Infrastructure/
                         #   InvalidThemeLayoutException, TemplateBindingException
   Helper/               # Escaper
   Kernel/               # Http + Console kernels
+  Presentation/
+    Console/Command/    # PublishAssets, ClearCache, WarmCache, ValidateTheme, WatchAssets
   Provider/             # Service (the base service provider)
   Service/
     Template/           # the HTML engine: HtmlRenderer, DocumentParser, RegionComposer,
@@ -39,10 +47,14 @@ src/Infrastructure/
                         #   Binding/{PathExpression, RepeatExpression,
                         #   ValueReader}, Resolver
     Assets/             # OwnerRegistry, Publisher, NativeModulePipeline, ImportMap,
+                        #   Watcher (republishes when a published file changes),
                         #   AssetReferenceRewriter, ImportMapDocumentInjector,
                         #   CompositeDocumentInjector
+    File/               # Watcher (reports that a file changed; knows nothing
+                        #   about assets)
     Theme/              # Theme\Config, Loader, Resolver
     View/               # View (the controller-facing facade)
+    Signal/             # StopSignal (remembers Ctrl+C for long-running work)
     Url/, Application.php, Config.php, Routing/LeagueRouter.php, ...
   Theme/                # Theme, ThemeManifestValidator, ThemeFactory
   ValueObject/          # Owner, AssetName, TemplateSource, ResolvedTemplate,
@@ -53,10 +65,21 @@ src/Infrastructure/
 
 - Namespace `Webify\Base\*` (autoload `Webify\Base\` → `src/`); tests `Webify\Base\Test\` → `test/`.
 - Two provider styles: `ServiceInterface::getDefinitions()` (pre-build) and
-  `BootstrapperInterface::bootstrap()` (post-build).
+  `HttpBootstrapperInterface::bootstrap()` / `ConsoleBootstrapperInterface::bootstrap()` (post-build).
 - Extension entry points implement `ExtensionInterface`.
 - ARCHITECTURE IS ENFORCED by PHPat (`test/Architecture/ArchitectureSpec.php`):
   dependency direction must be Domain → Application → Infrastructure.
+- Kernel commands are added by `Infrastructure\Bootstrap\RegisterConsoleCommands`,
+  which is registered by `Application` itself: it lists command class names and
+  the container builds each one, so a command's dependencies stay in its
+  constructor. A site or an extension adds its own commands the same way, from
+  its own console bootstrapper — names only, never dependencies.
+- A bootstrapper can be registered by class name instead of an object; the
+  application then builds it only after the entry point is known, so a console
+  bootstrapper is not even created while answering a web request. Keep
+  bootstrapper constructors empty and read what you need from the container in
+  `bootstrap()`: a constructor that does work charges every request, because
+  objects passed in by hand are created as soon as they are registered.
 - VOs immutable + `fromNative()`/`toNative()` (string-backed enums allowed); aggregates extend `AggregateRoot`.
 
 ## Comment rules
@@ -165,8 +188,8 @@ comment that only restates the code is deleted.
   `DirectoryProvider`; an owner that ships no such directory is simply skipped.
   Nothing in `theme.json` or `ExtensionInterface` declares assets: there is no
   `vite` section and no "declared but never built" failure mode, because there is
-  no build. `assets.php` (the import map) and dotfiles live in that directory but
-  are never published into the web root, and the publisher skips any file a
+  no build. `imports.json` (the import map) and dotfiles live in that directory
+  but are never published into the web root, and the publisher skips any file a
   PHP-enabled host could execute.
 - **A template reference is a plain path.** `assets/css/main.css` in a file is
   rewritten by `AssetReferenceRewriter` against **the package that wrote that
@@ -198,13 +221,29 @@ comment that only restates the code is deleted.
   theme or extension produced it. Only a change to the owner id moves the
   directory.
 - **Publishing is a command, not a request step.** The kernel performs **zero**
-  filesystem work at bootstrap. The application's `assets:publish` command walks
-  `OwnerRegistryInterface::ladder()` and publishes each owner through
-  `PublisherInterface`, so discovery and runtime resolution share one ladder. A
-  deployment that skips it serves only what an earlier publish left in
-  `public/assets/<hash>/`.
+  filesystem work at bootstrap. The kernel's `assets:publish` command runs
+  `Application\Assets\PublishAssetsAction`, which asks `ProviderQueryInterface`
+  for `OwnerRegistryInterface::ladder()` and publishes each owner through
+  `Application\Assets\PublisherInterface`, so discovery and runtime resolution
+  share one ladder. A deployment that skips it serves only what an earlier
+  publish left in `public/assets/<hash>/`.
+- **Watching is that command in a loop, in two pieces.** `File\Watcher` notices
+  that a file changed: it compares sizes and edit times before and after a 700 ms
+  wait, and knows nothing about assets — it takes the folders, a callback and an
+  optional "which files count" filter. `Assets\Watcher` supplies all three:
+  the folders come from the same `ProviderQueryInterface` the publisher uses (so
+  an extension's assets are watched too), the filter is the publisher's own set
+  (`imports.json`, dotfiles and script extensions never count), and the callback
+  runs `PublishAssetsAction`. It only runs while developing. The loop ends on
+  Ctrl+C through `Signal\StopSignal`; the command prints what happened, so a
+  change to the wording cannot change the behaviour. Neither watcher finishes on
+  its own, so neither may be reached from a web request: a PHPat rule rejects any
+  controller, HTTP kernel or HTTP bootstrapper that names a watcher or the stop
+  signal. The stop signal is not a console contract even though only the console
+  uses it today — it reads PHP's process signals (`pcntl`), so a queue worker
+  could use the same loop.
 - **The import map is injected, not printed.** `ImportMap` merges every owner's
-  `assets.php` in ladder order (first declaration wins) and resolves each target
+  `imports.json` in ladder order (first declaration wins) and resolves each target
   through the pipeline; `ImportMapDocumentInjector` adds one
   `<script type="importmap">` to `<head>`, and nothing when no owner declares
   anything. `CompositeDocumentInjector` is what the renderer calls.

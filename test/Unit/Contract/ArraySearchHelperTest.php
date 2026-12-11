@@ -16,7 +16,7 @@ namespace Webify\Base\Test\Unit\Contract;
 use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Contract\ArraySearchHelper;
-use Webify\Base\Test\Unit\Contract\Fixture\ArraySearchSubject;
+use Webify\Base\Test\Unit\Contract\Fixture\ExampleArraySearchSubject;
 
 /**
  * Checks that a value can be found inside a nested array by its dotted path.
@@ -30,14 +30,14 @@ final class ArraySearchHelperTest extends TestCase
 	/**
 	 * The class that carries the piece of shared code being checked.
 	 */
-	private ArraySearchSubject $helper;
+	private ExampleArraySearchSubject $helper;
 
 	/**
 	 * {@inheritDoc}
 	 */
 	protected function setUp(): void
 	{
-		$this->helper = new ArraySearchSubject();
+		$this->helper = new ExampleArraySearchSubject();
 	}
 
 	#[Test]

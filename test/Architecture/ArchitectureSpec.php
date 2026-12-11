@@ -18,7 +18,14 @@ use PHPat\Selector\Selector;
 use PHPat\Test\Builder\Rule;
 use PHPat\Test\PHPat;
 use Webify\Base\Infrastructure\Container\Definitions\HttpDefinitions;
+use Webify\Base\Infrastructure\Contract\Assets\WatcherInterface;
+use Webify\Base\Infrastructure\Contract\Bootstrap\HttpBootstrapperInterface;
+use Webify\Base\Infrastructure\Contract\File\WatcherInterface as FileWatcherInterface;
+use Webify\Base\Infrastructure\Contract\Signal\StopSignalInterface;
+use Webify\Base\Infrastructure\Service\Assets\Watcher as AssetsWatcher;
+use Webify\Base\Infrastructure\Service\File\Watcher as FileWatcher;
 use Webify\Base\Infrastructure\Service\Http\CurrentRequest;
+use Webify\Base\Infrastructure\Service\Signal\StopSignal;
 
 /**
  * Checks that the code in this package only reaches in one direction.
@@ -108,6 +115,37 @@ final class ArchitectureSpec
 			->dependOn()
 			->classes(Selector::classname(CurrentRequest::class))
 			->because('Only the composition root may name the mutable current-request holder')
+		;
+	}
+
+	/**
+	 * Checks that nothing answering a web request builds the watch chain.
+	 *
+	 * Both watchers wait for someone to ask them to stop, so a page that
+	 * reached one would hang until the visitor closed it. Watching is work for
+	 * the console: the folders are only ever read by the command that is meant
+	 * to stay open.
+	 */
+	public function testWebRequestsDoNotDependOnTheWatchers(): Rule
+	{
+		return PHPat::rule()
+			->classes(
+				Selector::inNamespace('Webify\Base\Infrastructure\Presentation\Http'),
+				Selector::inNamespace('Webify\Base\Infrastructure\Kernel\Http'),
+				Selector::implements(HttpBootstrapperInterface::class),
+			)
+			->excluding(Selector::inNamespace('Webify\Base\Test'))
+			->shouldNot()
+			->dependOn()
+			->classes(
+				Selector::classname(WatcherInterface::class),
+				Selector::classname(FileWatcherInterface::class),
+				Selector::classname(StopSignalInterface::class),
+				Selector::classname(AssetsWatcher::class),
+				Selector::classname(FileWatcher::class),
+				Selector::classname(StopSignal::class),
+			)
+			->because('A watcher waits to be stopped, so a web request must never build one')
 		;
 	}
 

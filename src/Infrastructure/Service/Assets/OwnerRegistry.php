@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Webify\Base\Infrastructure\Service\Assets;
 
+use Webify\Base\Application\Assets\ProviderQueryInterface;
 use Webify\Base\Infrastructure\Contract\Assets\OwnerRegistryInterface;
 use Webify\Base\Infrastructure\Contract\Extension\{ExtensionInterface, ExtensionRegistryInterface};
 use Webify\Base\Infrastructure\Contract\Provider\AssetsInterface;
@@ -39,7 +40,7 @@ use function is_dir;
  * are looked for in order of who overrides whom, so the application comes
  * first.
  */
-final class OwnerRegistry implements OwnerRegistryInterface
+final class OwnerRegistry implements OwnerRegistryInterface, ProviderQueryInterface
 {
 	/**
 	 * The application's source of files — the first place looked at.
@@ -92,6 +93,17 @@ final class OwnerRegistry implements OwnerRegistryInterface
 		}
 
 		return $this->ladder ??= $this->build();
+	}
+
+	/**
+	 * Returns the same sources as `ladder()`, so publishing does not need to
+	 * know about the registry's other jobs.
+	 *
+	 * @return list<AssetsInterface>
+	 */
+	public function all(): array
+	{
+		return $this->ladder();
 	}
 
 	/**

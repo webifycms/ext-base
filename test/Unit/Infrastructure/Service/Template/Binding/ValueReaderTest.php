@@ -15,10 +15,13 @@ namespace Webify\Base\Test\Unit\Infrastructure\Service\Template\Binding;
 
 use ArrayIterator;
 use ArrayObject;
-use Iterator;
 use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Infrastructure\Service\Template\Binding\{PathExpression, ValueReader};
+use Webify\Base\Test\Unit\Infrastructure\Service\Template\Binding\Example\{
+	ExamplePublicTitle,
+	ExampleSingleReadIterator,
+};
 
 /**
  * Proves how a template reads the values a page passed it.
@@ -112,13 +115,10 @@ final class ValueReaderTest extends TestCase
 	#[Test]
 	public function testReadWalksPublicProperties(): void
 	{
-		$post   = new class {
-			/**
-			 * @var string the title the page shows
-			 */
-			public string $title = 'Hello';
-		};
-		$result = $this->reader->read(['post' => $post], PathExpression::parse('post.title'));
+		$result = $this->reader->read(
+			['post' => new ExamplePublicTitle('Hello')],
+			PathExpression::parse('post.title')
+		);
 
 		self::assertSame(['found' => true, 'value' => 'Hello'], $result);
 	}
@@ -151,38 +151,7 @@ final class ValueReaderTest extends TestCase
 	#[Test]
 	public function testIsTruthyStopsAtTheFirstItem(): void
 	{
-		$items = new class implements Iterator {
-			public int $reads = 0;
-
-			private int $position = 0;
-
-			public function current(): mixed
-			{
-				++$this->reads;
-
-				return 'item';
-			}
-
-			public function key(): mixed
-			{
-				return $this->position;
-			}
-
-			public function next(): void
-			{
-				++$this->position;
-			}
-
-			public function rewind(): void
-			{
-				$this->position = 0;
-			}
-
-			public function valid(): bool
-			{
-				return 2 > $this->position;
-			}
-		};
+		$items = new ExampleSingleReadIterator();
 
 		self::assertTrue($this->reader->isTruthy($items));
 		self::assertSame(1, $items->reads);

@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Contract\Extension;
 
 use Webify\Base\Domain\ValueObject\TemplatePath;
-use Webify\Base\Infrastructure\Contract\Bootstrap\BootstrapperInterface;
+use Webify\Base\Infrastructure\Contract\Bootstrap\{ConsoleBootstrapperInterface, HttpBootstrapperInterface};
 use Webify\Base\Infrastructure\Contract\Provider\{AssetsInterface, ServiceInterface};
 
 /**
@@ -42,7 +42,11 @@ interface ExtensionInterface
 	/**
 	 * The extension's bootstrappers, if nothing it can be empty.
 	 *
-	 * @return BootstrapperInterface[]
+	 * An entry may be a class name instead of an object. The application then
+	 * builds it only when the entry point that is starting needs it, so a
+	 * bootstrapper for commands costs a web request nothing.
+	 *
+	 * @return array<ConsoleBootstrapperInterface|HttpBootstrapperInterface|string>
 	 */
 	public function getBootstrappers(): array;
 

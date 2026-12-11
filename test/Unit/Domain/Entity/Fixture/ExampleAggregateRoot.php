@@ -17,12 +17,12 @@ use Webify\Base\Domain\Entity\AggregateRoot;
 use Webify\Base\Domain\Event\DomainEventInterface;
 
 /**
- * A record for the tests to use.
+ * A sample record for the tests to use.
  *
  * Writing a note is kept inside the real class, so this one makes it reachable
  * from the test.
  */
-final class TestableAggregateRoot extends AggregateRoot
+final class ExampleAggregateRoot extends AggregateRoot
 {
 	/**
 	 * {@inheritDoc}

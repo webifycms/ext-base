@@ -25,7 +25,7 @@ use Webify\Base\Contract\ArraySearchHelper;
  *
  * @internal
  */
-final class ArraySearchSubject
+final class ExampleArraySearchSubject
 {
 	use ArraySearchHelper;
 }

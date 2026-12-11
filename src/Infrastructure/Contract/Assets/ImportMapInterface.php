@@ -17,10 +17,10 @@ namespace Webify\Base\Infrastructure\Contract\Assets;
  * The list of module names a page may import, rendered into the document.
  *
  * Every source of files may name the files it provides in an optional
- * `assets.php` (`'alpinejs' => 'vendor/alpine.esm.js'`). The names are merged
- * in priority order — the application over the active theme over the default
- * theme over the extensions — so a higher-priority source can point a name at a
- * different file. The renderer puts the result into one
+ * `imports.json` (e.g. `{ "imports": { "alpinejs": "vendor/alpine.esm.js" } }`).
+ * The names are merged in priority order — the application over the active theme
+ * over the default theme over the extensions — so a higher-priority source can
+ * point a name at a different file. The renderer puts the result into one
  * `<script type="importmap">` before any module script.
  */
 interface ImportMapInterface

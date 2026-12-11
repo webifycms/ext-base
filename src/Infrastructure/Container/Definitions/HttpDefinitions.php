@@ -132,7 +132,7 @@ final class HttpDefinitions implements DefinitionsInterface
 							new CachedRouter(
 								static fn (): Router => $router,
 								new FileCache(
-									$config->cachePath . DIRECTORY_SEPARATOR . 'routes.cache',
+									$config->cachePath . '/' . ConfigInterface::ROUTE_CACHE_FILE,
 									HttpDefinitions::ROUTE_CACHE_TTL
 								)
 							)

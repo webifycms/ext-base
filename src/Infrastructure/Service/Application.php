@@ -15,9 +15,9 @@ namespace Webify\Base\Infrastructure\Service;
 
 use Psr\Container\ContainerInterface;
 use Webify\Base\Application\Service\ConfigInterface;
+use Webify\Base\Infrastructure\Bootstrap\RegisterConsoleCommands;
 use Webify\Base\Infrastructure\Contract\Bootstrap\{
 	BootstrapContext,
-	BootstrapperInterface,
 	ConsoleBootstrapperInterface,
 	HttpBootstrapperInterface,
 };
@@ -27,6 +27,7 @@ use Webify\Base\Infrastructure\Contract\Kernel\{ConsoleInterface, HttpInterface}
 use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Exception\ApplicationException;
+use Webify\Base\Infrastructure\Provider\Service;
 use Webify\Base\Infrastructure\Service\Theme\Resolver as ThemeResolver;
 use Webify\Base\Infrastructure\Theme\ThemeFactory;
 
@@ -54,7 +55,9 @@ final class Application
 	private ContainerInterface $container;
 
 	/**
-	 * @var list<BootstrapperInterface> the application bootstrappers
+	 * The application bootstrappers, as objects or class names.
+	 *
+	 * @var list<ConsoleBootstrapperInterface|HttpBootstrapperInterface|string>
 	 */
 	private array $bootstrappers = [];
 
@@ -100,6 +103,8 @@ final class Application
 		}
 
 		$this->createRuntimeDirectories();
+		$this->registerBootstrapper(RegisterConsoleCommands::class);
+		$this->registerProvider(new Service());
 		$this->registerBootstrappers();
 		$this->registerProviders();
 		$this->registerExtensions();
@@ -111,7 +116,9 @@ final class Application
 	 * point that is starting.
 	 *
 	 * A bootstrapper marked for one entry point is skipped by the other. A
-	 * bootstrapper with both marks, or with neither, runs in both.
+	 * bootstrapper with both marks runs in both. A bootstrapper given as a
+	 * class name is built only after that check, so the commands a site never
+	 * runs are not even created.
 	 */
 	public function bootstrap(
 		BuilderInterface $containerBuilder,
@@ -120,18 +127,28 @@ final class Application
 		$this->container = $containerBuilder->build($this);
 
 		foreach ($this->bootstrappers as $bootstrapper) {
-			$httpOnly    = $bootstrapper instanceof HttpBootstrapperInterface;
-			$consoleOnly = $bootstrapper instanceof ConsoleBootstrapperInterface;
+			$class = is_string($bootstrapper) ? $bootstrapper : $bootstrapper::class;
 
-			if ($httpOnly && !$consoleOnly && !$context->isHttp()) {
+			$httpOnly    = is_a($class, HttpBootstrapperInterface::class, true)
+				&& !is_a($class, ConsoleBootstrapperInterface::class, true);
+			$consoleOnly = is_a($class, ConsoleBootstrapperInterface::class, true)
+				&& !is_a($class, HttpBootstrapperInterface::class, true);
+
+			if ($httpOnly && !$context->isHttp()) {
 				continue;
 			}
 
-			if ($consoleOnly && !$httpOnly && !$context->isConsole()) {
+			if ($consoleOnly && !$context->isConsole()) {
 				continue;
 			}
 
-			$bootstrapper->bootstrap($this->container);
+			$resolved = $this->resolveBootstrapper($bootstrapper);
+
+			if (null === $resolved) {
+				continue;
+			}
+
+			$resolved->bootstrap($this->container);
 		}
 	}
 
@@ -157,10 +174,15 @@ final class Application
 	}
 
 	/**
-	 * Adds a bootstrapper.
+	 * Adds a bootstrapper, either as an object or as the name of its class.
+	 *
+	 * A class name is the cheaper form: the class is built when the entry point
+	 * that is starting needs it, so a bootstrapper for commands is never built
+	 * while answering a web request.
 	 */
-	public function registerBootstrapper(BootstrapperInterface $bootstrapper): void
-	{
+	public function registerBootstrapper(
+		ConsoleBootstrapperInterface|HttpBootstrapperInterface|string $bootstrapper
+	): void {
 		$this->bootstrappers[] = $bootstrapper;
 	}
 
@@ -261,6 +283,35 @@ final class Application
 	}
 
 	/**
+	 * Builds a bootstrapper that was given by its class name.
+	 *
+	 * Returns null when the name is not a class marked for either entry point,
+	 * so a wrong entry in the settings file is skipped instead of stopping the
+	 * site. The class is built without arguments on purpose: a bootstrapper
+	 * reads what it needs from the container in bootstrap(), which is why it is
+	 * safe to put its construction off until the entry point is known.
+	 */
+	private function resolveBootstrapper(
+		ConsoleBootstrapperInterface|HttpBootstrapperInterface|string $bootstrapper
+	): ConsoleBootstrapperInterface|HttpBootstrapperInterface|null {
+		if (!is_string($bootstrapper)) {
+			return $bootstrapper;
+		}
+
+		if (!class_exists($bootstrapper)) {
+			return null;
+		}
+
+		$instance = new $bootstrapper();
+
+		if (!$instance instanceof ConsoleBootstrapperInterface && !$instance instanceof HttpBootstrapperInterface) {
+			return null;
+		}
+
+		return $instance;
+	}
+
+	/**
 	 * Creates the folders the site writes into, if they are not there yet.
 	 *
 	 * @throws ApplicationException if unable to create runtime directories
@@ -282,19 +333,20 @@ final class Application
 
 	/**
 	 * Register bootstrappers.
+	 *
+	 * The names are kept as text: whether a bootstrapper is needed is only
+	 * known once the entry point that is starting is known.
 	 */
 	private function registerBootstrappers(): void
 	{
-		/** @var array<BootstrapperInterface|string> $bootstrappersList */
+		/** @var array<ConsoleBootstrapperInterface|HttpBootstrapperInterface|string> $bootstrappersList */
 		$bootstrappersList = $this->config->get('bootstrappers', []);
 
 		foreach ($bootstrappersList as $bootstrapper) {
-			if (is_string($bootstrapper)) {
-				/** @var BootstrapperInterface $bootstrapper */
-				$bootstrapper = new $bootstrapper();
-			}
-
-			if (!$bootstrapper instanceof BootstrapperInterface) {
+			if (
+				!is_string($bootstrapper)
+				&& !$bootstrapper instanceof ConsoleBootstrapperInterface
+				&& !$bootstrapper instanceof HttpBootstrapperInterface) {
 				continue;
 			}
 

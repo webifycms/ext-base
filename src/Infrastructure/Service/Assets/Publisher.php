@@ -20,9 +20,8 @@ use RecursiveIteratorIterator;
 use SplFileInfo;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
+use Webify\Base\Application\Assets\{ProviderInterface, PublisherInterface};
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\Assets\PublisherInterface;
-use Webify\Base\Infrastructure\Contract\Provider\AssetsInterface;
 use Webify\Base\Infrastructure\Exception\AssetPublishException;
 use Webify\Base\Infrastructure\ValueObject\Assets\Owner;
 
@@ -40,7 +39,7 @@ use function strtolower;
 /**
  * Asset publisher service.
  *
- * Publishes the assets declared by an {@see AssetsInterface} into the
+ * Publishes the assets declared by a {@see ProviderInterface} into the
  * public webroot under `public/assets/<directory>/`, the directory named by
  * the owner's id (see {@see Owner}). The provider supplies its stable id,
  * so republishing an unchanged source tree is a no-op.
@@ -52,13 +51,12 @@ use function strtolower;
  * (pruning files that no longer exist in the source).
  *
  * Nothing executable is deliberately written into the webroot, where a visitor
- * on a PHP-enabled host could request it: an owner's `assets.php` declares its
- * import map and is never mirrored, files with an executable extension
- * (`.php`, `.phtml`, `.phar`, `.cgi`, `.sh`, `.py`, …) are skipped, and
- * dotfiles (source-control metadata, editor settings, `.env`) stay out of the
- * published tree. A dot-*directory* is not excluded, because only a *file* can
- * be executed by a web server: an owner is free to ship a legitimate asset
- * inside a dot-prefixed directory.
+ * on a PHP-enabled host could request it: an owner's import map file is never
+ * mirrored, files with an executable extension (`.php`, `.phtml`, `.phar`,
+ * `.cgi`, `.sh`, `.py`, …) are skipped, and dotfiles (source-control metadata,
+ * editor settings, `.env`) stay out of the published tree. A dot-*directory* is
+ * not excluded, because only a *file* can be executed by a web server: an owner
+ * is free to ship a legitimate asset inside a dot-prefixed directory.
  */
 final class Publisher implements PublisherInterface
 {
@@ -117,7 +115,7 @@ final class Publisher implements PublisherInterface
 	/**
 	 * {@inheritDoc}
 	 */
-	public function publish(AssetsInterface $provider): void
+	public function publish(ProviderInterface $provider): void
 	{
 		$key = $provider->getId();
 
@@ -149,7 +147,7 @@ final class Publisher implements PublisherInterface
 		$this->deleteFiles($sourcePath, $targetPath);
 
 		// The mirror's prune only deletes target files whose origin is gone,
-		// so a marker-less target carrying an imports file from an earlier
+		// so a marker-less target carrying an imports declaration file from an earlier
 		// publish survives the mirror — remove it explicitly. At the root is
 		// the only level the import map ever reads, and the only level ever
 		// shipped.
