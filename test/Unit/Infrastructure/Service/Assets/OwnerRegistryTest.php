@@ -15,6 +15,7 @@ namespace Webify\Base\Test\Unit\Infrastructure\Service\Assets;
 
 use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
+use Webify\Base\Application\Assets\ProviderQueryInterface;
 use Webify\Base\Infrastructure\Contract\Assets\OwnerRegistryInterface;
 use Webify\Base\Infrastructure\Contract\Extension\{ExtensionInterface, ExtensionRegistryInterface};
 use Webify\Base\Infrastructure\Contract\Provider\AssetsInterface;
@@ -43,13 +44,13 @@ final class OwnerRegistryTest extends TestCase
 	#[Test]
 	public function testImplementsOwnerRegistryInterface(): void
 	{
-		self::assertInstanceOf(
-			OwnerRegistryInterface::class,
-			$this->createRegistry(
-				self::createStub(ResolverInterface::class),
-				self::createStub(ExtensionRegistryInterface::class)
-			)
+		$registry = $this->createRegistry(
+			self::createStub(ResolverInterface::class),
+			self::createStub(ExtensionRegistryInterface::class)
 		);
+
+		self::assertInstanceOf(OwnerRegistryInterface::class, $registry);
+		self::assertInstanceOf(ProviderQueryInterface::class, $registry);
 	}
 
 	/**
@@ -71,6 +72,7 @@ final class OwnerRegistryTest extends TestCase
 		$registry->setApplicationProvider($app);
 
 		self::assertSame([$app, $active, $fallback, $ext], $registry->ladder());
+		self::assertSame($registry->ladder(), $registry->all());
 	}
 
 	/**

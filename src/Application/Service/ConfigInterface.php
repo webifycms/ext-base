@@ -35,6 +35,7 @@ interface ConfigInterface extends KeyValueReaderInterface
 	public const string THEMES_DIR           = 'themes';
 	public const string CACHE_DIR            = 'cache';
 	public const string ASSET_HASH_CACHE_DIR = 'asset-hashes';
+	public const string ROUTE_CACHE_FILE     = 'routes.cache';
 	public const string LOG_DIR              = 'log';
 
 	/**

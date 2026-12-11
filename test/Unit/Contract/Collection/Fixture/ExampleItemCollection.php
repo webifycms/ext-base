@@ -18,15 +18,15 @@ use Webify\Base\Contract\Collection\Collection;
 /**
  * A collection that only accepts the small things used in the tests.
  *
- * @extends Collection<Item>
+ * @extends Collection<ExampleItem>
  */
-final class ItemCollection extends Collection
+final class ExampleItemCollection extends Collection
 {
 	/**
 	 * {@inheritDoc}
 	 */
 	protected function type(): string
 	{
-		return Item::class;
+		return ExampleItem::class;
 	}
 }

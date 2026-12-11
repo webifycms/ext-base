@@ -13,34 +13,31 @@ declare(strict_types=1);
 
 namespace Webify\Base\Test\Unit\Infrastructure\Service;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\{CoversClass, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use stdClass;
+use Symfony\Component\Console\Application as ConsoleApplication;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Contract\Bootstrap\{
-	BootstrapContext,
-	BootstrapperInterface,
-	ConsoleBootstrapperInterface,
-	HttpBootstrapperInterface,
-};
+use Webify\Base\Infrastructure\Contract\Bootstrap\{BootstrapContext, HttpBootstrapperInterface};
 use Webify\Base\Infrastructure\Contract\Container\BuilderInterface;
 use Webify\Base\Infrastructure\Contract\Extension\ExtensionInterface;
 use Webify\Base\Infrastructure\Contract\Kernel\HttpInterface;
 use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 use Webify\Base\Infrastructure\Environment\{Environment, Type};
 use Webify\Base\Infrastructure\Exception\ApplicationException;
+use Webify\Base\Infrastructure\Provider\Service;
 use Webify\Base\Infrastructure\Service\{Application, Config};
 use Webify\Base\Infrastructure\Service\Theme\Resolver as ThemeResolver;
 use Webify\Base\Infrastructure\Theme\ThemeFactory;
-
-/**
- * A bootstrapper that reports how often it ran, for the context tests.
- */
-interface CountingBootstrapperInterface extends BootstrapperInterface
-{
-	public function calls(): int;
-}
+use Webify\Base\Test\Unit\Infrastructure\Service\Example\{
+	ExampleConsoleCountingBootstrapper as ConsoleCounting,
+	ExampleConstructionCountingConsoleBootstrapper as ConstructionCounting,
+	ExampleHttpCountingBootstrapper as HttpCounting,
+	ExampleNoopConsoleCommand,
+	ExampleSharedCountingBootstrapper,
+};
 
 /**
  * ApplicationTest tests the functionality of the Application class.
@@ -170,7 +167,8 @@ final class ApplicationTest extends TestCase
 	}
 
 	/**
-	 * Test that registerProvider adds a provider to the application.
+	 * Test that registerProvider adds a provider to the application, after the
+	 * kernel's own provider.
 	 */
 	#[Test]
 	public function testRegisterProvider(): void
@@ -182,8 +180,8 @@ final class ApplicationTest extends TestCase
 		$provider = self::createStub(ServiceInterface::class);
 		$application->registerProvider($provider);
 
-		self::assertCount(1, $application->getProviders());
-		self::assertSame($provider, $application->getProviders()[0]);
+		self::assertCount(2, $application->getProviders());
+		self::assertSame($provider, $application->getProviders()[1]);
 	}
 
 	/**
@@ -201,7 +199,7 @@ final class ApplicationTest extends TestCase
 		$application->registerProvider($provider1);
 		$application->registerProvider($provider2);
 
-		self::assertCount(2, $application->getProviders());
+		self::assertCount(3, $application->getProviders());
 	}
 
 	/**
@@ -217,7 +215,11 @@ final class ApplicationTest extends TestCase
 			$this->createDevelopmentEnvironment()
 		);
 
-		self::assertSame([$provider], $application->getProviders());
+		$providers = $application->getProviders();
+
+		self::assertCount(2, $providers);
+		self::assertInstanceOf(Service::class, $providers[0]);
+		self::assertSame($provider, $providers[1]);
 	}
 
 	/**
@@ -227,7 +229,7 @@ final class ApplicationTest extends TestCase
 	#[Test]
 	public function testConstructorRegistersConfiguredBootstrappers(): void
 	{
-		$bootstrapper = $this->countingBootstrapper('unmarked');
+		$bootstrapper = $this->countingBootstrapper('both');
 		$application  = new Application(
 			$this->createTestConfig(['bootstrappers' => [$bootstrapper, new stdClass()]]),
 			$this->createDevelopmentEnvironment()
@@ -247,7 +249,7 @@ final class ApplicationTest extends TestCase
 	public function testConstructorRegistersExtensionsAndWhatTheyContribute(): void
 	{
 		$provider     = self::createStub(ServiceInterface::class);
-		$bootstrapper = $this->countingBootstrapper('unmarked');
+		$bootstrapper = $this->countingBootstrapper('both');
 		$extension    = self::createStub(ExtensionInterface::class);
 		$extension->method('getProviders')->willReturn([$provider]);
 		$extension->method('getBootstrappers')->willReturn([$bootstrapper]);
@@ -258,7 +260,12 @@ final class ApplicationTest extends TestCase
 		);
 
 		self::assertSame([$extension], $application->getExtensions());
-		self::assertSame([$provider], $application->getProviders());
+
+		$providers = $application->getProviders();
+
+		self::assertCount(2, $providers);
+		self::assertInstanceOf(Service::class, $providers[0]);
+		self::assertSame($provider, $providers[1]);
 
 		$application->bootstrap($this->containerBuilder());
 
@@ -304,7 +311,8 @@ final class ApplicationTest extends TestCase
 	}
 
 	/**
-	 * Test that bootstrap calls the bootstrap method on BootstrapInterface providers.
+	 * A registered bootstrapper must run after the container is built, or its
+	 * routes and commands are never added.
 	 */
 	#[Test]
 	public function testBootstrapCallsBootstrapOnBootstrapProviders(): void
@@ -312,7 +320,7 @@ final class ApplicationTest extends TestCase
 		$config            = $this->createTestConfig();
 		$environment       = $this->createDevelopmentEnvironment();
 		$application       = new Application($config, $environment);
-		$bootstrapProvider = $this->createMock(BootstrapperInterface::class);
+		$bootstrapProvider = $this->createMock(HttpBootstrapperInterface::class);
 
 		$bootstrapProvider->expects(self::once())->method('bootstrap');
 		$application->registerBootstrapper($bootstrapProvider);
@@ -332,19 +340,18 @@ final class ApplicationTest extends TestCase
 	 * The context decides which marked bootstrappers run.
 	 *
 	 * Commands are set up on a console run and routes on a web request. A
-	 * bootstrapper that carries both marks, or neither, belongs to both.
+	 * bootstrapper that carries both marks belongs to both.
 	 */
 	#[Test]
 	public function testBootstrapFiltersBootstrappersByContext(): void
 	{
-		$http     = $this->countingBootstrapper('http');
-		$console  = $this->countingBootstrapper('console');
-		$both     = $this->countingBootstrapper('both');
-		$unmarked = $this->countingBootstrapper('unmarked');
+		$http    = $this->countingBootstrapper('http');
+		$console = $this->countingBootstrapper('console');
+		$both    = $this->countingBootstrapper('both');
 
 		$application = new Application($this->createTestConfig(), $this->createDevelopmentEnvironment());
 
-		foreach ([$http, $console, $both, $unmarked] as $bootstrapper) {
+		foreach ([$http, $console, $both] as $bootstrapper) {
 			$application->registerBootstrapper($bootstrapper);
 		}
 
@@ -353,24 +360,22 @@ final class ApplicationTest extends TestCase
 		self::assertSame(0, $http->calls());
 		self::assertSame(1, $console->calls());
 		self::assertSame(1, $both->calls());
-		self::assertSame(1, $unmarked->calls());
 	}
 
 	/**
-	 * A web request keeps the web behavior the entry points relied on before
-	 * console bootstrappers had a marker, and still runs shared bootstrappers.
+	 * A web request runs web and shared bootstrappers, but skips those meant
+	 * only for commands.
 	 */
 	#[Test]
 	public function testBootstrapDefaultsToTheHttpContext(): void
 	{
-		$http     = $this->countingBootstrapper('http');
-		$console  = $this->countingBootstrapper('console');
-		$both     = $this->countingBootstrapper('both');
-		$unmarked = $this->countingBootstrapper('unmarked');
+		$http    = $this->countingBootstrapper('http');
+		$console = $this->countingBootstrapper('console');
+		$both    = $this->countingBootstrapper('both');
 
 		$application = new Application($this->createTestConfig(), $this->createDevelopmentEnvironment());
 
-		foreach ([$http, $console, $both, $unmarked] as $bootstrapper) {
+		foreach ([$http, $console, $both] as $bootstrapper) {
 			$application->registerBootstrapper($bootstrapper);
 		}
 
@@ -379,7 +384,40 @@ final class ApplicationTest extends TestCase
 		self::assertSame(1, $http->calls());
 		self::assertSame(0, $console->calls());
 		self::assertSame(1, $both->calls());
-		self::assertSame(1, $unmarked->calls());
+	}
+
+	/**
+	 * A bootstrapper named by its class is not even built while answering a web
+	 * request, so the commands a site never runs cost a page nothing.
+	 */
+	#[Test]
+	public function testWebRequestDoesNotBuildAClassNamedBootstrapper(): void
+	{
+		ConstructionCounting::$constructed = 0;
+
+		$application = new Application($this->createTestConfig(), $this->createDevelopmentEnvironment());
+		$application->registerBootstrapper(ConstructionCounting::class);
+
+		self::assertSame(0, ConstructionCounting::$constructed);
+
+		$application->bootstrap($this->containerBuilder());
+
+		self::assertSame(0, ConstructionCounting::$constructed);
+	}
+
+	/**
+	 * The same bootstrapper is built when commands are the entry point.
+	 */
+	#[Test]
+	public function testConsoleRunBuildsAClassNamedBootstrapper(): void
+	{
+		ConstructionCounting::$constructed = 0;
+
+		$application = new Application($this->createTestConfig(), $this->createDevelopmentEnvironment());
+		$application->registerBootstrapper(ConstructionCounting::class);
+		$application->bootstrap($this->containerBuilder(), BootstrapContext::Console);
+
+		self::assertSame(1, ConstructionCounting::$constructed);
 	}
 
 	/**
@@ -467,66 +505,15 @@ final class ApplicationTest extends TestCase
 	 * A bootstrapper that counts how often it was run.
 	 *
 	 * The kind selects which markers it carries, so the tests can tell a
-	 * web-only bootstrapper from a console-only or an unmarked one.
+	 * web-only bootstrapper from a console-only or a shared one.
 	 */
-	private function countingBootstrapper(string $kind): CountingBootstrapperInterface
+	private function countingBootstrapper(string $kind): ConsoleCounting|ExampleSharedCountingBootstrapper|HttpCounting
 	{
 		return match ($kind) {
-			'http' => new class implements HttpBootstrapperInterface, CountingBootstrapperInterface {
-				private int $calls = 0;
-
-				public function bootstrap(ContainerInterface $container): void
-				{
-					++$this->calls;
-				}
-
-				public function calls(): int
-				{
-					return $this->calls;
-				}
-			},
-			'console' => new class implements ConsoleBootstrapperInterface, CountingBootstrapperInterface {
-				private int $calls = 0;
-
-				public function bootstrap(ContainerInterface $container): void
-				{
-					++$this->calls;
-				}
-
-				public function calls(): int
-				{
-					return $this->calls;
-				}
-			},
-			'both'  => new class implements
-				HttpBootstrapperInterface,
-				ConsoleBootstrapperInterface,
-				CountingBootstrapperInterface {
-				private int $calls = 0;
-
-				public function bootstrap(ContainerInterface $container): void
-				{
-					++$this->calls;
-				}
-
-				public function calls(): int
-				{
-					return $this->calls;
-				}
-			},
-			default => new class implements CountingBootstrapperInterface {
-				private int $calls = 0;
-
-				public function bootstrap(ContainerInterface $container): void
-				{
-					++$this->calls;
-				}
-
-				public function calls(): int
-				{
-					return $this->calls;
-				}
-			},
+			'http'    => new HttpCounting(),
+			'console' => new ConsoleCounting(),
+			'both'    => new ExampleSharedCountingBootstrapper(),
+			default   => throw new LogicException('Unknown bootstrapper kind.'),
 		};
 	}
 
@@ -535,8 +522,18 @@ final class ApplicationTest extends TestCase
 	 */
 	private function containerBuilder(): BuilderInterface
 	{
+		$consoleApplication = new ConsoleApplication();
+
+		$container = self::createStub(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): mixed => match ($id) {
+				ConsoleApplication::class => $consoleApplication,
+				default                   => new ExampleNoopConsoleCommand(),
+			}
+		);
+
 		$builder = self::createStub(BuilderInterface::class);
-		$builder->method('build')->willReturn(self::createStub(ContainerInterface::class));
+		$builder->method('build')->willReturn($container);
 
 		return $builder;
 	}

@@ -38,7 +38,8 @@ final class ConsoleDefinitionsTest extends TestCase
 	}
 
 	/**
-	 * Tests that the console application and kernel are wired.
+	 * Tests that the console application and kernel are wired, and that the
+	 * commands are not listed here.
 	 */
 	#[Test]
 	public function testGetDefinitionsWiresConsoleStack(): void
@@ -47,5 +48,6 @@ final class ConsoleDefinitionsTest extends TestCase
 
 		self::assertArrayHasKey(ConsoleApplication::class, $definitions);
 		self::assertArrayHasKey(ConsoleInterface::class, $definitions);
+		self::assertArrayNotHasKey('console.command.ids', $definitions);
 	}
 }

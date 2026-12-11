@@ -16,16 +16,19 @@ namespace Webify\Base\Infrastructure\Container\Definitions;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\Cache\Adapter\{FilesystemAdapter, NullAdapter};
 use Symfony\Component\Filesystem\Filesystem;
+use Webify\Base\Application\Assets\{ProviderQueryInterface, PublishAssetsAction, PublisherInterface};
 use Webify\Base\Application\Service\ConfigInterface;
 use Webify\Base\Contract\Html\HtmlSanitizerInterface;
 use Webify\Base\Infrastructure\Contract\Assets\{
 	ImportMapInterface,
 	OwnerRegistryInterface,
 	PipelineInterface,
-	PublisherInterface,
+	WatcherInterface,
 };
 use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
 use Webify\Base\Infrastructure\Contract\Extension\ExtensionRegistryInterface;
+use Webify\Base\Infrastructure\Contract\File\WatcherInterface as FileWatcherInterface;
+use Webify\Base\Infrastructure\Contract\Signal\StopSignalInterface;
 use Webify\Base\Infrastructure\Contract\Template\{
 	DocumentInjectorInterface,
 	LayoutResolverInterface,
@@ -43,8 +46,11 @@ use Webify\Base\Infrastructure\Service\Assets\{
 	NativeModulePipeline,
 	OwnerRegistry,
 	Publisher,
+	Watcher as AssetsWatcher,
 };
+use Webify\Base\Infrastructure\Service\File\Watcher as FileWatcher;
 use Webify\Base\Infrastructure\Service\Html\HtmlSanitizer;
+use Webify\Base\Infrastructure\Service\Signal\StopSignal;
 use Webify\Base\Infrastructure\Service\Template\{HtmlRenderer, LayoutResolver, Resolver as TemplateResolver};
 use Webify\Base\Infrastructure\Service\View\View;
 
@@ -73,6 +79,17 @@ final class ServiceDefinitions implements DefinitionsInterface
 				),
 			PublisherInterface::class                           => autowire(Publisher::class)
 				->constructor(get(ConfigInterface::class), get(Filesystem::class)),
+			ProviderQueryInterface::class                       => get(OwnerRegistryInterface::class),
+			WatcherInterface::class                             => autowire(AssetsWatcher::class)
+				->constructor(
+					get(ConfigInterface::class),
+					get(ProviderQueryInterface::class),
+					get(PublishAssetsAction::class),
+					get(FileWatcherInterface::class)
+				),
+			FileWatcherInterface::class                         => autowire(FileWatcher::class)
+				->constructor(get(StopSignalInterface::class)),
+			StopSignalInterface::class                          => autowire(StopSignal::class),
 			CacheItemPoolInterface::class                       => factory(
 				static function (ConfigInterface $config, Environment $environment): CacheItemPoolInterface {
 					if (!$environment->isProduction()) {

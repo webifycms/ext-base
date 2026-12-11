@@ -136,14 +136,14 @@ final class PublisherTest extends TestCase
 
 	/**
 	 * Test that the imports file is never copied into the webroot: it is
-	 * executable PHP, and nothing executable may be served to a visitor.
+	 * read from source only and must not be served to a visitor.
 	 */
 	#[Test]
 	public function testPublishNeverCopiesTheImportsFile(): void
 	{
 		$source = $this->createSourceDirectory([
-			'app.js'     => '// app',
-			'assets.php' => '<?php return ["imports" => ["alpinejs" => "vendor/alpine.esm.js"]];',
+			'app.js'       => '// app',
+			'imports.json' => '{"imports":{"alpinejs":"vendor/alpine.esm.js"}}',
 		]);
 		$provider = $this->createProvider('abc123', $source);
 		$target   = $this->publicPath . '/assets/' . $this->publishedDirectory('abc123');
@@ -151,7 +151,7 @@ final class PublisherTest extends TestCase
 		$this->publisher->publish($provider);
 
 		self::assertFileExists($target . '/app.js');
-		self::assertFileDoesNotExist($target . '/assets.php');
+		self::assertFileDoesNotExist($target . '/imports.json');
 	}
 
 	/**
@@ -166,8 +166,8 @@ final class PublisherTest extends TestCase
 	public function testPublishRemovesAnImportsFilePlantedInTheTarget(): void
 	{
 		$source = $this->createSourceDirectory([
-			'app.js'     => '// version 1',
-			'assets.php' => '<?php return ["imports" => ["alpinejs" => "vendor/alpine.esm.js"]];',
+			'app.js'       => '// version 1',
+			'imports.json' => '{"imports":{"alpinejs":"vendor/alpine.esm.js"}}',
 		]);
 		$provider = $this->createProvider('abc123', $source);
 		$target   = $this->publicPath . '/assets/' . $this->publishedDirectory('abc123');
@@ -176,14 +176,14 @@ final class PublisherTest extends TestCase
 
 		// Simulate an earlier publish that leaked the imports file into the
 		// webroot, then a source change so the digest forces a re-mirror.
-		file_put_contents($target . '/assets.php', '<?php return ["imports" => []];');
+		file_put_contents($target . '/imports.json', '{"imports":{}}');
 		file_put_contents($source . '/app.js', '// version 2');
 
 		$publisher = new Publisher($this->config, new Filesystem());
 
 		$publisher->publish($provider);
 
-		self::assertFileDoesNotExist($target . '/assets.php');
+		self::assertFileDoesNotExist($target . '/imports.json');
 		self::assertSame('// version 2', file_get_contents($target . '/app.js'));
 	}
 

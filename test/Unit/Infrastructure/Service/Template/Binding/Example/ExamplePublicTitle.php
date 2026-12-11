@@ -11,25 +11,18 @@
  */
 declare(strict_types=1);
 
-namespace Webify\Base\Test\Unit\Contract\Collection\Fixture;
+namespace Webify\Base\Test\Unit\Infrastructure\Service\Template\Binding\Example;
 
 /**
- * A small thing carrying one value, used to fill the collections in the tests.
+ * A small object with a public title, used to prove that a template can read a
+ * value from an object's public property.
  */
-final readonly class Item implements ItemInterface
+final class ExamplePublicTitle
 {
 	/**
-	 * The value this thing carries.
+	 * @param string $title the title the template should read
 	 */
 	public function __construct(
-		private string $value
+		public string $title,
 	) {}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	public function getValue(): string
-	{
-		return $this->value;
-	}
 }

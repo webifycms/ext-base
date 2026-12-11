@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Domain\Entity\AggregateRoot;
 use Webify\Base\Domain\Event\DomainEventInterface;
-use Webify\Base\Test\Unit\Domain\Entity\Fixture\TestableAggregateRoot;
+use Webify\Base\Test\Unit\Domain\Entity\Fixture\ExampleAggregateRoot;
 
 /**
  * Checks that a record keeps the notes about what happened to it, and hands
@@ -34,7 +34,7 @@ final class AggregateRootTest extends TestCase
 	#[Test]
 	public function testRecordEvents(): void
 	{
-		$aggregateRoot = new TestableAggregateRoot();
+		$aggregateRoot = new ExampleAggregateRoot();
 
 		$event1 = self::createStub(DomainEventInterface::class);
 		$event2 = self::createStub(DomainEventInterface::class);
@@ -52,7 +52,7 @@ final class AggregateRootTest extends TestCase
 	#[Test]
 	public function testReleaseEvents(): void
 	{
-		$aggregateRoot = new TestableAggregateRoot();
+		$aggregateRoot = new ExampleAggregateRoot();
 
 		$event1 = self::createStub(DomainEventInterface::class);
 		$event2 = self::createStub(DomainEventInterface::class);
@@ -73,7 +73,7 @@ final class AggregateRootTest extends TestCase
 	#[Test]
 	public function testReleaseEventsReturnsEmptyArrayWhenNoEventsRecorded(): void
 	{
-		$aggregateRoot = new TestableAggregateRoot();
+		$aggregateRoot = new ExampleAggregateRoot();
 		$events        = $aggregateRoot->releaseDomainEvents();
 
 		self::assertEmpty($events);

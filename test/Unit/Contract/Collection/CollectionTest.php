@@ -15,10 +15,11 @@ namespace Webify\Base\Test\Unit\Contract\Collection;
 
 use PHPUnit\Framework\Attributes\{CoversClass, CoversMethod, Test};
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 use stdClass;
 use Webify\Base\Contract\Collection\Collection;
 use Webify\Base\Contract\Exception\{InvalidCollectionIndexException, InvalidCollectionItemTypeException};
-use Webify\Base\Test\Unit\Contract\Collection\Fixture\{Item, ItemCollection};
+use Webify\Base\Test\Unit\Contract\Collection\Fixture\{ExampleItem, ExampleItemCollection};
 
 use function is_string;
 
@@ -52,8 +53,8 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function fromShouldCreateCollectionWithItems(): void
 	{
-		$items      = [new Item('one'), new Item('two')];
-		$collection = ItemCollection::from($items);
+		$items      = [new ExampleItem('one'), new ExampleItem('two')];
+		$collection = ExampleItemCollection::from($items);
 
 		self::assertCount(2, $collection);
 		self::assertSame('one', $collection->get(0)->getValue());
@@ -64,15 +65,15 @@ final class CollectionTest extends TestCase
 	public function fromShouldValidateItemType(): void
 	{
 		$this->expectException(InvalidCollectionItemTypeException::class);
-		// @phpstan-ignore-next-line
-		ItemCollection::from(self::createInvalidItemArray());
+
+		$this->createCollectionFromInvalidItems();
 	}
 
 	#[Test]
 	public function withShouldReturnNewCollectionWithItem(): void
 	{
-		$original = ItemCollection::from([new Item('one')]);
-		$new      = $original->with(new Item('two'));
+		$original = ExampleItemCollection::from([new ExampleItem('one')]);
+		$new      = $original->with(new ExampleItem('two'));
 
 		self::assertCount(1, $original);
 		self::assertCount(2, $new);
@@ -85,27 +86,19 @@ final class CollectionTest extends TestCase
 	{
 		$this->expectException(InvalidCollectionItemTypeException::class);
 
-		$collection = ItemCollection::from([new Item('one')]);
-
-		/**
-		 * @var Item $invalidItem
-		 *
-		 * @phpstan-ignore-next-line
-		 */
-		$invalidItem = self::createInvalidItem();
-
-		$collection->with($invalidItem);
+		$collection = ExampleItemCollection::from([new ExampleItem('one')]);
+		$this->addInvalidItem($collection);
 	}
 
 	#[Test]
 	public function withoutShouldReturnNewCollectionWithoutMatchingItems(): void
 	{
-		$collection = ItemCollection::from([
-			new Item('one'),
-			new Item('two'),
-			new Item('three'),
+		$collection = ExampleItemCollection::from([
+			new ExampleItem('one'),
+			new ExampleItem('two'),
+			new ExampleItem('three'),
 		]);
-		$result = $collection->without(fn (Item $item): bool => $item->getValue() === 'two');
+		$result = $collection->without(fn (ExampleItem $item): bool => $item->getValue() === 'two');
 
 		self::assertCount(3, $collection);
 		self::assertCount(2, $result);
@@ -114,24 +107,24 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function containsShouldReturnTrueWhenPredicateMatches(): void
 	{
-		$collection = ItemCollection::from([new Item('one'), new Item('two')]);
+		$collection = ExampleItemCollection::from([new ExampleItem('one'), new ExampleItem('two')]);
 
-		self::assertTrue($collection->contains(fn (Item $item): bool => $item->getValue() === 'one'));
+		self::assertTrue($collection->contains(fn (ExampleItem $item): bool => $item->getValue() === 'one'));
 	}
 
 	#[Test]
 	public function containsShouldReturnFalseWhenNoMatch(): void
 	{
-		$collection = ItemCollection::from([new Item('one')]);
+		$collection = ExampleItemCollection::from([new ExampleItem('one')]);
 
-		self::assertFalse($collection->contains(fn (Item $item): bool => $item->getValue() === 'two'));
+		self::assertFalse($collection->contains(fn (ExampleItem $item): bool => $item->getValue() === 'two'));
 	}
 
 	#[Test]
 	public function findShouldReturnFirstMatchingItem(): void
 	{
-		$collection = ItemCollection::from([new Item('one'), new Item('two')]);
-		$result     = $collection->find(fn (Item $item): bool => $item->getValue() === 'two');
+		$collection = ExampleItemCollection::from([new ExampleItem('one'), new ExampleItem('two')]);
+		$result     = $collection->find(fn (ExampleItem $item): bool => $item->getValue() === 'two');
 
 		self::assertNotNull($result);
 		self::assertSame('two', $result->getValue());
@@ -140,8 +133,8 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function findShouldReturnNullWhenNoMatch(): void
 	{
-		$collection = ItemCollection::from([new Item('one')]);
-		$result     = $collection->find(fn (Item $item): bool => $item->getValue() === 'missing');
+		$collection = ExampleItemCollection::from([new ExampleItem('one')]);
+		$result     = $collection->find(fn (ExampleItem $item): bool => $item->getValue() === 'missing');
 
 		self::assertNull($result);
 	}
@@ -149,7 +142,7 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function getShouldReturnItemAtIndex(): void
 	{
-		$collection = ItemCollection::from([new Item('one'), new Item('two')]);
+		$collection = ExampleItemCollection::from([new ExampleItem('one'), new ExampleItem('two')]);
 
 		self::assertSame('one', $collection->get(0)->getValue());
 		self::assertSame('two', $collection->get(1)->getValue());
@@ -160,16 +153,16 @@ final class CollectionTest extends TestCase
 	{
 		$this->expectException(InvalidCollectionIndexException::class);
 
-		$collection = ItemCollection::from([new Item('one')]);
+		$collection = ExampleItemCollection::from([new ExampleItem('one')]);
 		$collection->get(5);
 	}
 
 	#[Test]
 	public function toArrayShouldReturnAllItems(): void
 	{
-		$item1      = new Item('one');
-		$item2      = new Item('two');
-		$collection = ItemCollection::from([$item1, $item2]);
+		$item1      = new ExampleItem('one');
+		$item2      = new ExampleItem('two');
+		$collection = ExampleItemCollection::from([$item1, $item2]);
 		$array      = $collection->toArray();
 
 		self::assertCount(2, $array);
@@ -180,7 +173,7 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function isEmptyShouldReturnTrueWhenEmpty(): void
 	{
-		$collection = ItemCollection::from([]);
+		$collection = ExampleItemCollection::from([]);
 
 		self::assertTrue($collection->isEmpty());
 	}
@@ -188,7 +181,7 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function isEmptyShouldReturnFalseWhenNotEmpty(): void
 	{
-		$collection = ItemCollection::from([new Item('one')]);
+		$collection = ExampleItemCollection::from([new ExampleItem('one')]);
 
 		self::assertFalse($collection->isEmpty());
 	}
@@ -196,13 +189,13 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function filterShouldReturnNewCollectionWithFilteredItems(): void
 	{
-		$collection = ItemCollection::from([
-			new Item('one'),
-			new Item('two'),
-			new Item('three'),
+		$collection = ExampleItemCollection::from([
+			new ExampleItem('one'),
+			new ExampleItem('two'),
+			new ExampleItem('three'),
 		]);
 		$result = $collection->filter(
-			fn (Item $item): bool => $item->getValue() === 'two' || $item->getValue() === 'three'
+			fn (ExampleItem $item): bool => $item->getValue() === 'two' || $item->getValue() === 'three'
 		);
 
 		self::assertCount(3, $collection);
@@ -214,9 +207,9 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function mapShouldReturnMappedArray(): void
 	{
-		$collection = ItemCollection::from([new Item('one'), new Item('two')]);
+		$collection = ExampleItemCollection::from([new ExampleItem('one'), new ExampleItem('two')]);
 
-		$result = $collection->map(fn (Item $item): string => strtoupper($item->getValue()));
+		$result = $collection->map(fn (ExampleItem $item): string => strtoupper($item->getValue()));
 
 		self::assertSame(['ONE', 'TWO'], $result);
 	}
@@ -224,12 +217,12 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function reduceShouldReduceToSingleValue(): void
 	{
-		$collection = ItemCollection::from([new Item('one'), new Item('two')]);
+		$collection = ExampleItemCollection::from([new ExampleItem('one'), new ExampleItem('two')]);
 
 		$result = $collection->reduce(
 			// Each step is handed whatever the previous step returned, so what
 			// arrives is checked before it is added to.
-			fn (mixed $carry, Item $item): string => (is_string($carry) ? $carry : '') . $item->getValue(),
+			fn (mixed $carry, ExampleItem $item): string => (is_string($carry) ? $carry : '') . $item->getValue(),
 			''
 		);
 
@@ -239,8 +232,8 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function mergeShouldCombineTwoCollections(): void
 	{
-		$collection1 = ItemCollection::from([new Item('one'), new Item('two')]);
-		$collection2 = ItemCollection::from([new Item('three')]);
+		$collection1 = ExampleItemCollection::from([new ExampleItem('one'), new ExampleItem('two')]);
+		$collection2 = ExampleItemCollection::from([new ExampleItem('three')]);
 		$result      = $collection1->merge($collection2);
 
 		self::assertCount(2, $collection1);
@@ -254,7 +247,7 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function countShouldReturnItemCount(): void
 	{
-		$collection = ItemCollection::from([new Item('one'), new Item('two')]);
+		$collection = ExampleItemCollection::from([new ExampleItem('one'), new ExampleItem('two')]);
 
 		self::assertCount(2, $collection);
 	}
@@ -262,9 +255,9 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function iteratorShouldWorkCorrectly(): void
 	{
-		$item1      = new Item('one');
-		$item2      = new Item('two');
-		$collection = ItemCollection::from([$item1, $item2]);
+		$item1      = new ExampleItem('one');
+		$item2      = new ExampleItem('two');
+		$collection = ExampleItemCollection::from([$item1, $item2]);
 
 		$items = array_map(function ($item) {
 			return $item;
@@ -277,7 +270,7 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function currentShouldReturnCurrentItem(): void
 	{
-		$collection = ItemCollection::from([new Item('one'), new Item('two')]);
+		$collection = ExampleItemCollection::from([new ExampleItem('one'), new ExampleItem('two')]);
 
 		$collection->rewind();
 		self::assertSame('one', $collection->current()->getValue());
@@ -289,7 +282,7 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function keyShouldReturnCurrentIndex(): void
 	{
-		$collection = ItemCollection::from([new Item('one'), new Item('two')]);
+		$collection = ExampleItemCollection::from([new ExampleItem('one'), new ExampleItem('two')]);
 
 		$collection->rewind();
 		self::assertSame(0, $collection->key());
@@ -301,7 +294,7 @@ final class CollectionTest extends TestCase
 	#[Test]
 	public function validShouldReturnFalseWhenPositionIsInvalid(): void
 	{
-		$collection = ItemCollection::from([new Item('one')]);
+		$collection = ExampleItemCollection::from([new ExampleItem('one')]);
 
 		$collection->rewind();
 		self::assertTrue($collection->valid());
@@ -311,20 +304,24 @@ final class CollectionTest extends TestCase
 	}
 
 	/**
-	 * A list of things that are not items, for the collection to refuse.
-	 *
-	 * @return array<int, stdClass>
+	 * Builds a collection from a list that contains the wrong kind of thing,
+	 * so the test can confirm the collection refuses it.
 	 */
-	private static function createInvalidItemArray(): array
+	private function createCollectionFromInvalidItems(): void
 	{
-		return [new stdClass()];
+		$from = new ReflectionMethod(ExampleItemCollection::class, 'from');
+
+		$from->invoke(null, [new stdClass()]);
 	}
 
 	/**
-	 * A thing that is not an item, for the collection to refuse.
+	 * Adds the wrong kind of thing to the collection, so the test can confirm
+	 * the collection refuses it.
 	 */
-	private static function createInvalidItem(): stdClass
+	private function addInvalidItem(ExampleItemCollection $collection): void
 	{
-		return new stdClass();
+		$with = new ReflectionMethod($collection, 'with');
+
+		$with->invoke($collection, new stdClass());
 	}
 }
