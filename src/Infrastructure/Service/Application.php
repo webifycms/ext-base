@@ -38,7 +38,8 @@ use Webify\Base\Infrastructure\Theme\ThemeFactory;
  * Usage:
  *
  * ```php
- * $app = new Application($config, $environment);
+ * $environment = Environment::prepare($config);
+ * $app         = new Application($config, $environment);
  *
  * $app->registerBootstrapper(new Bootstrapper()); // optional
  * $app->registerProvider(new ServiceProvider()); // optional

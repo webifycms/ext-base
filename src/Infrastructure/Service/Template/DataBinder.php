@@ -345,7 +345,7 @@ final readonly class DataBinder
 		$clones  = [];
 
 		foreach ($list as $index => $item) {
-			$clone = $element->cloneNode(true);
+			$clone = $this->parser->cloneNode($element);
 
 			if (!$clone instanceof Element) {
 				continue;
@@ -441,7 +441,7 @@ final readonly class DataBinder
 			}
 
 			foreach ($this->parser->nodesFor($fragment, $element) as $child) {
-				$element->appendChild($document->importNode($child, true));
+				$element->appendChild($this->parser->importNode($document, $child));
 			}
 		}
 	}

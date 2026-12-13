@@ -172,7 +172,7 @@ final readonly class PartialIncluder
 		$imported = [];
 
 		foreach ($nodes as $node) {
-			$copy = $document->importNode($node, true);
+			$copy = $this->parser->importNode($document, $node);
 			$origin->copy($node, $copy);
 			$imported[] = $copy;
 		}

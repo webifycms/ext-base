@@ -330,6 +330,7 @@ final class RegionComposerTest extends TestCase
 				'environment' => $debug ? 'development' : 'production',
 				'debug'       => $debug,
 			])),
+			new DocumentParser(),
 			$logger ?? self::createStub(LoggerInterface::class)
 		);
 

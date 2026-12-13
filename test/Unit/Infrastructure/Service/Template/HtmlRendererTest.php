@@ -47,6 +47,7 @@ use function is_dir;
 use function mkdir;
 use function rmdir;
 use function scandir;
+use function substr_count;
 use function sys_get_temp_dir;
 use function uniqid;
 use function unlink;
@@ -338,6 +339,57 @@ final class HtmlRendererTest extends TestCase
 	}
 
 	/**
+	 * Test that a client-side `<template>` reaches the page with its contents
+	 * whichever way it travelled — moved from the page into a region, or
+	 * brought in by an include. An empty template is what makes Alpine throw
+	 * on a null node, because `x-for` repeats the template's first child and
+	 * there is none.
+	 */
+	#[Test]
+	public function testATemplateKeepsItsContentsThroughARender(): void
+	{
+		$this->write(
+			$this->appTemplates . '/partials/nav.html',
+			'<nav><template x-for="app in apps"><a href="#" x-text="app.name"></a></template></nav>'
+		);
+		$this->write($this->appTemplates . '/home.html', <<<'HTML'
+			<p>Body</p>
+			<div><template x-for="label in labels"><span x-text="label"></span></template></div>
+			HTML);
+
+		$html = $this->renderer()->render('home');
+
+		self::assertStringContainsString(
+			'<template x-for="label in labels"><span x-text="label"></span></template>',
+			$html
+		);
+		self::assertStringContainsString(
+			'<template x-for="app in apps"><a href="#" x-text="app.name"></a></template>',
+			$html
+		);
+	}
+
+	/**
+	 * Test that an element repeated with `data-webify-each` is cloned without
+	 * losing a template it holds, in every copy.
+	 */
+	#[Test]
+	public function testARepeatedElementKeepsItsTemplateContents(): void
+	{
+		$this->write($this->appTemplates . '/home.html', <<<'HTML'
+			<ul>
+				<li data-webify-each="item in items">
+					<template x-for="label in labels"><span x-text="label"></span></template>
+				</li>
+			</ul>
+			HTML);
+
+		$html = $this->renderer()->render('home', ['items' => ['one', 'two']]);
+
+		self::assertSame(2, substr_count($html, '<span x-text="label">'));
+	}
+
+	/**
 	 * The renderer under test, over the temporary application and theme.
 	 */
 	private function renderer(bool $debug = false): HtmlRenderer
@@ -376,7 +428,7 @@ final class HtmlRendererTest extends TestCase
 			new LayoutResolver($themes, Environment::prepare($config), self::createStub(LoggerInterface::class)),
 			$parser,
 			$rewrite,
-			new RegionComposer(Environment::prepare($config), self::createStub(LoggerInterface::class)),
+			new RegionComposer(Environment::prepare($config), $parser, self::createStub(LoggerInterface::class)),
 			new PartialIncluder(
 				new TemplateResolver($config, $themes, $extensions, $owners),
 				$parser,
