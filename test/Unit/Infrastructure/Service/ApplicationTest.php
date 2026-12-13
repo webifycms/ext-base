@@ -461,16 +461,18 @@ final class ApplicationTest extends TestCase
 		$config      = $this->createTestConfig();
 		$environment = $this->createDevelopmentEnvironment();
 		$application = new Application($config, $environment);
+		$container   = $this->createMock(ContainerInterface::class);
 
-		$container = $this->createMock(ContainerInterface::class);
-		$container->expects(self::once())->method('get')->with(HttpInterface::class)->willReturn(new stdClass());
+		$container
+			->expects(self::once())
+			->method('get')->with(HttpInterface::class)->willReturn(new stdClass())
+		;
 
 		$containerBuilder = $this->createMock(BuilderInterface::class);
-		$containerBuilder->expects(self::once())->method('build')->with($application)->willReturn($container);
 
+		$containerBuilder->expects(self::once())->method('build')->with($application)->willReturn($container);
 		$this->expectException(ApplicationException::class);
 		$this->expectExceptionMessageIsOrContains('Container entry "' . HttpInterface::class . '" is not a');
-
 		$application->bootstrap($containerBuilder);
 		$application->run();
 	}

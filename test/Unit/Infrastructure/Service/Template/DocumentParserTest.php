@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Webify\Base\Test\Unit\Infrastructure\Service\Template;
 
-use Dom\{HTMLDocument, Node};
+use Dom\{Element, HTMLDocument, HTMLElement, Node};
 use PHPUnit\Framework\Attributes\{CoversClass, Test, UsesClass};
 use PHPUnit\Framework\TestCase;
 use Webify\Base\Infrastructure\Exception\TemplateNotFoundException;
@@ -253,6 +253,66 @@ final class DocumentParserTest extends TestCase
 		self::assertTrue($this->parser->isPositional($this->node($document->querySelector('tr'))));
 		self::assertTrue($this->parser->isPositional($this->node($document->querySelector('dl'))));
 		self::assertFalse($this->parser->isPositional($this->node($document->querySelector('p'))));
+	}
+
+	/**
+	 * Test that copying a node into another document keeps what a
+	 * `<template>` holds, including a template nested in the first one's
+	 * contents: the parser's own copy leaves a template empty behind, and an
+	 * empty template is the one Alpine cannot repeat from.
+	 */
+	#[Test]
+	public function testImportNodeKeepsTemplateContents(): void
+	{
+		$source   = HTMLDocument::createFromString(
+			'<body><div><template x-for="app in apps"><a href="#" x-text="app.name"></a>'
+			. '<template x-if="app.badge"><b x-text="app.badge"></b></template></template></div></body>',
+			LIBXML_NOERROR
+		);
+		$copy     = $this->parser->importNode($this->document(), $this->node($source->querySelector('div')));
+		$template = $copy instanceof Element ? $copy->querySelector('template') : null;
+
+		self::assertInstanceOf(HTMLElement::class, $template);
+		self::assertStringContainsString('<a href="#" x-text="app.name">', $template->innerHTML);
+		self::assertStringContainsString(
+			'<template x-if="app.badge"><b x-text="app.badge"></b></template>',
+			$template->innerHTML
+		);
+	}
+
+	/**
+	 * Test that a template copied on its own — the root of the copy, not a
+	 * descendant — also keeps its contents.
+	 */
+	#[Test]
+	public function testImportNodeKeepsTheContentsOfARootTemplate(): void
+	{
+		$source   = HTMLDocument::createFromString(
+			'<body><template x-if="shown"><b>Yes</b></template></body>',
+			LIBXML_NOERROR
+		);
+		$template = $this->parser->importNode($this->document(), $this->node($source->querySelector('template')));
+
+		self::assertSame('<b>Yes</b>', $template instanceof HTMLElement ? $template->innerHTML : null);
+	}
+
+	/**
+	 * Test that cloning within one document keeps template contents too,
+	 * because a repeated element is cloned rather than imported.
+	 */
+	#[Test]
+	public function testCloneNodeKeepsTemplateContents(): void
+	{
+		$document = HTMLDocument::createFromString(
+			'<body><div><template x-for="label in labels"><span x-text="label"></span></template></div></body>',
+			LIBXML_NOERROR
+		);
+		$clone    = $this->parser->cloneNode($this->node($document->querySelector('div')));
+
+		self::assertStringContainsString(
+			'<template x-for="label in labels"><span x-text="label"></span></template>',
+			$document->saveHtml($clone)
+		);
 	}
 
 	/**

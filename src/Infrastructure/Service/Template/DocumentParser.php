@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Webify\Base\Infrastructure\Service\Template;
 
-use Dom\{HTMLDocument, Node};
+use Dom\{Document, Element, HTMLDocument, HTMLElement, Node};
 use Webify\Base\Infrastructure\Exception\TemplateNotFoundException;
 
 use function file_exists;
@@ -25,12 +25,15 @@ use function strtoupper;
 /**
  * Turns files and pieces of markup into documents the renderer can walk.
  *
- * Two things make this more than a wrapper around the parser. A piece of
+ * Three things make this more than a wrapper around the parser. A piece of
  * markup has to be read in the place it will be inserted — inside a table row,
- * a list or the head — or the parser drops the very tags the author wrote. And
- * a `<template>` hides its contents from the walker, so wherever the contents
+ * a list or the head — or the parser drops the very tags the author wrote. A
+ * `<template>` hides its contents from the walker, so wherever the contents
  * matter the caller is handed the elements on either side of the template
- * instead.
+ * instead. And the parser's own copying drops a template's contents, so
+ * copies made here put them back; a client-side template (Alpine's `x-for`,
+ * say) that arrived empty would have nothing to repeat, and repeating
+ * nothing is exactly the `<template>` the browser then chokes on.
  */
 final readonly class DocumentParser
 {
@@ -144,6 +147,83 @@ final readonly class DocumentParser
 		$container = in_array($tag, ['HEAD', 'HTML'], true) ? $head : $body;
 
 		return iterator_to_array($container->childNodes, false);
+	}
+
+	/**
+	 * Copies a node into another document, template contents included.
+	 *
+	 * @param Node $node the node to copy
+	 */
+	public function importNode(Document $document, Node $node): Node
+	{
+		$copy = $document->importNode($node, true);
+		$this->restoreTemplateContents($node, $copy);
+
+		return $copy;
+	}
+
+	/**
+	 * Copies a node within its own document, template contents included.
+	 */
+	public function cloneNode(Node $node): Node
+	{
+		$copy = $node->cloneNode(true);
+		$this->restoreTemplateContents($node, $copy);
+
+		return $copy;
+	}
+
+	/**
+	 * Puts back the contents a copy lost.
+	 *
+	 * The parser keeps a template's contents apart from its children, and a
+	 * deep copy takes the element but leaves them behind: the copy serialises
+	 * as an empty `<template>`, which is not the same element at all once a
+	 * browser reads it — `x-for` goes to repeat its first child and there is
+	 * none, so Alpine dies on a null node. Restoring through `innerHTML`
+	 * re-reads the source's contents in the copy's own place, nested
+	 * templates included, because a template inside a template arrives as
+	 * part of the outer one's markup.
+	 */
+	private function restoreTemplateContents(Node $source, Node $copy): void
+	{
+		$sources = $this->templatesOf($source);
+
+		foreach ($this->templatesOf($copy) as $index => $template) {
+			if (isset($sources[$index])) {
+				$template->innerHTML = $sources[$index]->innerHTML;
+			}
+		}
+	}
+
+	/**
+	 * The template elements a copy can carry contents for, in document order.
+	 *
+	 * The root itself counts when it is a template, since a query looks only
+	 * beneath it. A template inside another template's contents is not listed
+	 * separately: it rides along in the outer template's markup.
+	 *
+	 * @return list<HTMLElement>
+	 */
+	private function templatesOf(Node $root): array
+	{
+		if (!$root instanceof Element) {
+			return [];
+		}
+
+		$templates = [];
+
+		if ($root instanceof HTMLElement && 'TEMPLATE' === strtoupper($root->nodeName)) {
+			$templates[] = $root;
+		}
+
+		foreach (iterator_to_array($root->querySelectorAll('template')) as $template) {
+			if ($template instanceof HTMLElement) {
+				$templates[] = $template;
+			}
+		}
+
+		return $templates;
 	}
 
 	/**

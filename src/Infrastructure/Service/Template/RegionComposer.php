@@ -52,6 +52,7 @@ final readonly class RegionComposer
 
 	public function __construct(
 		private Environment $environment,
+		private DocumentParser $parser,
 		private LoggerInterface $logger,
 	) {}
 
@@ -238,7 +239,7 @@ final readonly class RegionComposer
 		$imported = [];
 
 		foreach ($nodes as $node) {
-			$copy       = $document->importNode($node, true);
+			$copy       = $this->parser->importNode($document, $node);
 			$imported[] = $copy;
 			$origin->copy($node, $copy);
 		}
@@ -258,7 +259,7 @@ final readonly class RegionComposer
 		}
 
 		foreach ($nodes as $node) {
-			$copy = $document->importNode($node, true);
+			$copy = $this->parser->importNode($document, $node);
 			$region->appendChild($copy);
 			$origin->copy($node, $copy);
 		}
