@@ -16,7 +16,7 @@ namespace Webify\Base\Test\Unit\Infrastructure\Container\Definitions;
 use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application as ConsoleApplication;
-use Webify\Base\Infrastructure\Container\Definitions\ConsoleDefinitions;
+use Webify\Base\Infrastructure\Container\Definitions\Console;
 use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
 use Webify\Base\Infrastructure\Contract\Kernel\ConsoleInterface;
 
@@ -25,7 +25,7 @@ use Webify\Base\Infrastructure\Contract\Kernel\ConsoleInterface;
  *
  * @internal
  */
-#[CoversClass(ConsoleDefinitions::class)]
+#[CoversClass(Console::class)]
 final class ConsoleDefinitionsTest extends TestCase
 {
 	/**
@@ -34,7 +34,7 @@ final class ConsoleDefinitionsTest extends TestCase
 	#[Test]
 	public function testImplementsDefinitionsInterface(): void
 	{
-		self::assertInstanceOf(DefinitionsInterface::class, new ConsoleDefinitions());
+		self::assertInstanceOf(DefinitionsInterface::class, new Console());
 	}
 
 	/**
@@ -44,7 +44,7 @@ final class ConsoleDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresConsoleStack(): void
 	{
-		$definitions = ConsoleDefinitions::getDefinitions();
+		$definitions = Console::getDefinitions();
 
 		self::assertArrayHasKey(ConsoleApplication::class, $definitions);
 		self::assertArrayHasKey(ConsoleInterface::class, $definitions);

@@ -14,11 +14,12 @@ declare(strict_types=1);
 namespace Webify\Base\Infrastructure\Provider;
 
 use Webify\Base\Infrastructure\Container\Definitions\{
-	ConsoleDefinitions,
-	EventDefinitions,
-	HttpDefinitions,
-	LoggingDefinitions,
-	ServiceDefinitions,
+	Console,
+	Database,
+	Event,
+	Http,
+	Logging,
+	Service as ServiceDefinitions,
 };
 use Webify\Base\Infrastructure\Contract\Provider\ServiceInterface;
 
@@ -41,11 +42,12 @@ final class Service implements ServiceInterface
 	public function getDefinitions(): array
 	{
 		return [
-			...HttpDefinitions::getDefinitions(),
-			...ConsoleDefinitions::getDefinitions(),
-			...EventDefinitions::getDefinitions(),
-			...LoggingDefinitions::getDefinitions(),
+			...Http::getDefinitions(),
+			...Console::getDefinitions(),
+			...Event::getDefinitions(),
+			...Logging::getDefinitions(),
 			...ServiceDefinitions::getDefinitions(),
+			...Database::getDefinitions(),
 		];
 	}
 }

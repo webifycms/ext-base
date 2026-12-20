@@ -17,7 +17,7 @@ use Exception;
 use PHPat\Selector\Selector;
 use PHPat\Test\Builder\Rule;
 use PHPat\Test\PHPat;
-use Webify\Base\Infrastructure\Container\Definitions\HttpDefinitions;
+use Webify\Base\Infrastructure\Container\Definitions\Http;
 use Webify\Base\Infrastructure\Contract\Assets\WatcherInterface;
 use Webify\Base\Infrastructure\Contract\Bootstrap\HttpBootstrapperInterface;
 use Webify\Base\Infrastructure\Contract\File\WatcherInterface as FileWatcherInterface;
@@ -109,7 +109,7 @@ final class ArchitectureSpec
 			->classes(Selector::all())
 			->excluding(
 				Selector::inNamespace('Webify\Base\Test'),
-				Selector::classname(HttpDefinitions::class),
+				Selector::classname(Http::class),
 			)
 			->shouldNot()
 			->dependOn()
@@ -201,6 +201,27 @@ final class ArchitectureSpec
 	 * Checks that every error raised in `src/Domain` is an ordinary PHP
 	 * exception, so that one catch can handle them all.
 	 */
+	/**
+	 * Checks that the rules of the business never name the database library.
+	 *
+	 * A domain class that knew how a database connection is built could not be
+	 * reused with another store, and would pull the library into every place
+	 * that uses the rule.
+	 */
+	public function testDomainDoesNotDependOnTheDatabaseLibrary(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace('Webify\Base\Domain'))
+			->shouldNot()
+			->dependOn()
+			->classes(
+				Selector::inNamespace('Illuminate\Database'),
+				Selector::inNamespace('Illuminate\Filesystem'),
+			)
+			->because('Domain must not depend on database library classes')
+		;
+	}
+
 	public function testDomainExceptionsExtendException(): Rule
 	{
 		return PHPat::rule()

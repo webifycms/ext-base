@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Webify\Base\Domain\Event\DomainEventPublisherInterface;
-use Webify\Base\Infrastructure\Container\Definitions\EventDefinitions;
+use Webify\Base\Infrastructure\Container\Definitions\Event;
 use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
 
 /**
@@ -25,7 +25,7 @@ use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
  *
  * @internal
  */
-#[CoversClass(EventDefinitions::class)]
+#[CoversClass(Event::class)]
 final class EventDefinitionsTest extends TestCase
 {
 	/**
@@ -34,7 +34,7 @@ final class EventDefinitionsTest extends TestCase
 	#[Test]
 	public function testImplementsDefinitionsInterface(): void
 	{
-		self::assertInstanceOf(DefinitionsInterface::class, new EventDefinitions());
+		self::assertInstanceOf(DefinitionsInterface::class, new Event());
 	}
 
 	/**
@@ -43,7 +43,7 @@ final class EventDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresEventStack(): void
 	{
-		$definitions = EventDefinitions::getDefinitions();
+		$definitions = Event::getDefinitions();
 
 		self::assertArrayHasKey(EventDispatcherInterface::class, $definitions);
 		self::assertArrayHasKey(DomainEventPublisherInterface::class, $definitions);

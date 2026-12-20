@@ -41,7 +41,7 @@ use Webify\Base\Infrastructure\Contract\Url\{
 };
 use Webify\Base\Infrastructure\Environment\Environment;
 use Webify\Base\Infrastructure\Helper\Escaper;
-use Webify\Base\Infrastructure\Kernel\Http;
+use Webify\Base\Infrastructure\Kernel\Http as HttpKernel;
 use Webify\Base\Infrastructure\Presentation\Http\Middleware\CaptureCurrentRequest;
 use Webify\Base\Infrastructure\Service\Http\CurrentRequest;
 use Webify\Base\Infrastructure\Service\Routing\LeagueRouter;
@@ -58,7 +58,7 @@ use function DI\{autowire, create, factory, get};
  * streams, the router, the sender that writes the response out, and the entry
  * point that answers a web request.
  */
-final class HttpDefinitions implements DefinitionsInterface
+final class Http implements DefinitionsInterface
 {
 	/**
 	 * How long the saved route match data is kept, in seconds. The routes
@@ -133,7 +133,7 @@ final class HttpDefinitions implements DefinitionsInterface
 								static fn (): Router => $router,
 								new FileCache(
 									$config->cachePath . '/' . ConfigInterface::ROUTE_CACHE_FILE,
-									HttpDefinitions::ROUTE_CACHE_TTL
+									Http::ROUTE_CACHE_TTL
 								)
 							)
 						);
@@ -143,7 +143,7 @@ final class HttpDefinitions implements DefinitionsInterface
 				}
 			),
 			EmitterInterface::class              => create(SapiEmitter::class),
-			HttpInterface::class                 => autowire(Http::class),
+			HttpInterface::class                 => autowire(HttpKernel::class),
 			// The site's base address, and the generator that builds addresses from it
 			BaseUrlInterface::class              => factory(
 				static fn (ConfigInterface $config) => BaseUrl::fromConfig($config)

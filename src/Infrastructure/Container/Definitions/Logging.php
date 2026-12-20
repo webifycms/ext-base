@@ -29,7 +29,7 @@ use function is_string;
  * file. It records everything when debug mode is on, and only warnings
  * otherwise.
  */
-final class LoggingDefinitions implements DefinitionsInterface
+final class Logging implements DefinitionsInterface
 {
 	/**
 	 * {@inheritDoc}

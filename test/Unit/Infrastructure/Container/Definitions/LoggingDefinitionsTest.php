@@ -16,7 +16,7 @@ namespace Webify\Base\Test\Unit\Infrastructure\Container\Definitions;
 use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Webify\Base\Infrastructure\Container\Definitions\LoggingDefinitions;
+use Webify\Base\Infrastructure\Container\Definitions\Logging;
 use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
 
 /**
@@ -24,7 +24,7 @@ use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
  *
  * @internal
  */
-#[CoversClass(LoggingDefinitions::class)]
+#[CoversClass(Logging::class)]
 final class LoggingDefinitionsTest extends TestCase
 {
 	/**
@@ -33,7 +33,7 @@ final class LoggingDefinitionsTest extends TestCase
 	#[Test]
 	public function testImplementsDefinitionsInterface(): void
 	{
-		self::assertInstanceOf(DefinitionsInterface::class, new LoggingDefinitions());
+		self::assertInstanceOf(DefinitionsInterface::class, new Logging());
 	}
 
 	/**
@@ -42,7 +42,7 @@ final class LoggingDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresLogger(): void
 	{
-		$definitions = LoggingDefinitions::getDefinitions();
+		$definitions = Logging::getDefinitions();
 
 		self::assertArrayHasKey(LoggerInterface::class, $definitions);
 	}

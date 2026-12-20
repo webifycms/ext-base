@@ -18,7 +18,7 @@ use Symfony\Component\Console\Application as ConsoleApplication;
 use Webify\Base\Application\Service\ConfigInterface;
 use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
 use Webify\Base\Infrastructure\Contract\Kernel\ConsoleInterface;
-use Webify\Base\Infrastructure\Kernel\Console;
+use Webify\Base\Infrastructure\Kernel\Console as ConsoleKernel;
 
 use function DI\{autowire, factory};
 use function is_string;
@@ -27,7 +27,7 @@ use function is_string;
  * The console definitions: the program that runs commands typed at the
  * terminal, and the object commands are added to.
  */
-final class ConsoleDefinitions implements DefinitionsInterface
+final class Console implements DefinitionsInterface
 {
 	/**
 	 * {@inheritDoc}
@@ -50,7 +50,7 @@ final class ConsoleDefinitions implements DefinitionsInterface
 					);
 				}
 			),
-			ConsoleInterface::class       => autowire(Console::class),
+			ConsoleInterface::class       => autowire(ConsoleKernel::class),
 		];
 	}
 }

@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
 use Webify\Base\Application\Service\ConfigInterface;
-use Webify\Base\Infrastructure\Container\Definitions\HttpDefinitions;
+use Webify\Base\Infrastructure\Container\Definitions\Http;
 use Webify\Base\Infrastructure\Contract\Http\{CurrentRequestInterface, CurrentRequestWriterInterface};
 use Webify\Base\Infrastructure\Contract\Routing\RouterInterface;
 use Webify\Base\Infrastructure\Contract\Url\{CurrentInterface, Type};
@@ -49,7 +49,7 @@ use function scandir;
  *
  * @internal
  */
-#[CoversClass(HttpDefinitions::class)]
+#[CoversClass(Http::class)]
 #[UsesClass(Base::class)]
 #[UsesClass(Config::class)]
 #[UsesClass(CurrentRequest::class)]
@@ -343,7 +343,7 @@ final class HttpDefinitionsWiringTest extends TestCase
 		$builder->useAutowiring(true);
 		$builder->addDefinitions([ConfigInterface::class => $config]);
 		$builder->addDefinitions([Environment::class => Environment::prepare($envConfig)]);
-		$builder->addDefinitions(HttpDefinitions::getDefinitions());
+		$builder->addDefinitions(Http::getDefinitions());
 
 		return $builder->build();
 	}
