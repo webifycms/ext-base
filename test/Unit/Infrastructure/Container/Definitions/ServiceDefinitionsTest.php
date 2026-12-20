@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemPoolInterface;
 use Webify\Base\Application\Assets\{ProviderQueryInterface, PublisherInterface};
 use Webify\Base\Contract\Html\HtmlSanitizerInterface;
-use Webify\Base\Infrastructure\Container\Definitions\ServiceDefinitions;
+use Webify\Base\Infrastructure\Container\Definitions\Service;
 use Webify\Base\Infrastructure\Contract\Assets\{
 	ImportMapInterface,
 	OwnerRegistryInterface,
@@ -36,7 +36,7 @@ use Webify\Base\Infrastructure\Contract\View\ViewInterface;
  *
  * @internal
  */
-#[CoversClass(ServiceDefinitions::class)]
+#[CoversClass(Service::class)]
 final class ServiceDefinitionsTest extends TestCase
 {
 	/**
@@ -45,7 +45,7 @@ final class ServiceDefinitionsTest extends TestCase
 	#[Test]
 	public function testImplementsDefinitionsInterface(): void
 	{
-		self::assertInstanceOf(DefinitionsInterface::class, new ServiceDefinitions());
+		self::assertInstanceOf(DefinitionsInterface::class, new Service());
 	}
 
 	/**
@@ -54,7 +54,7 @@ final class ServiceDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresAssetPublisher(): void
 	{
-		$definitions = ServiceDefinitions::getDefinitions();
+		$definitions = Service::getDefinitions();
 
 		self::assertArrayHasKey(PublisherInterface::class, $definitions);
 	}
@@ -65,7 +65,7 @@ final class ServiceDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresAssetsOwnerRegistry(): void
 	{
-		$definitions = ServiceDefinitions::getDefinitions();
+		$definitions = Service::getDefinitions();
 
 		self::assertArrayHasKey(OwnerRegistryInterface::class, $definitions);
 	}
@@ -76,7 +76,7 @@ final class ServiceDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresTheAssetsProviderQuery(): void
 	{
-		$definitions = ServiceDefinitions::getDefinitions();
+		$definitions = Service::getDefinitions();
 
 		self::assertArrayHasKey(ProviderQueryInterface::class, $definitions);
 	}
@@ -88,7 +88,7 @@ final class ServiceDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresAssetsImportMap(): void
 	{
-		$definitions = ServiceDefinitions::getDefinitions();
+		$definitions = Service::getDefinitions();
 
 		self::assertArrayHasKey(ImportMapInterface::class, $definitions);
 	}
@@ -101,7 +101,7 @@ final class ServiceDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresTheDefaultAssetsPipeline(): void
 	{
-		$definitions = ServiceDefinitions::getDefinitions();
+		$definitions = Service::getDefinitions();
 
 		self::assertArrayHasKey(PipelineInterface::class, $definitions);
 	}
@@ -113,7 +113,7 @@ final class ServiceDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresTheAssetHashCache(): void
 	{
-		$definitions = ServiceDefinitions::getDefinitions();
+		$definitions = Service::getDefinitions();
 
 		self::assertArrayHasKey(CacheItemPoolInterface::class, $definitions);
 	}
@@ -125,7 +125,7 @@ final class ServiceDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresTemplateResolver(): void
 	{
-		$definitions = ServiceDefinitions::getDefinitions();
+		$definitions = Service::getDefinitions();
 
 		self::assertArrayHasKey(ResolverInterface::class, $definitions);
 	}
@@ -137,7 +137,7 @@ final class ServiceDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresHtmlSanitizer(): void
 	{
-		$definitions = ServiceDefinitions::getDefinitions();
+		$definitions = Service::getDefinitions();
 
 		self::assertArrayHasKey(HtmlSanitizerInterface::class, $definitions);
 	}
@@ -150,7 +150,7 @@ final class ServiceDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresTheAssetsWatcher(): void
 	{
-		$definitions = ServiceDefinitions::getDefinitions();
+		$definitions = Service::getDefinitions();
 
 		self::assertArrayHasKey(WatcherInterface::class, $definitions);
 		self::assertArrayHasKey(FileWatcherInterface::class, $definitions);
@@ -164,7 +164,7 @@ final class ServiceDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresView(): void
 	{
-		$definitions = ServiceDefinitions::getDefinitions();
+		$definitions = Service::getDefinitions();
 
 		self::assertArrayHasKey(ViewInterface::class, $definitions);
 		self::assertArrayHasKey(OwnerRegistryInterface::class, $definitions);

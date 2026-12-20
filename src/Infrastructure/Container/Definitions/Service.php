@@ -59,7 +59,7 @@ use function DI\{autowire, factory, get};
 /**
  * The definitions for uncategorized services.
  */
-final class ServiceDefinitions implements DefinitionsInterface
+final class Service implements DefinitionsInterface
 {
 	/**
 	 * {@inheritDoc}

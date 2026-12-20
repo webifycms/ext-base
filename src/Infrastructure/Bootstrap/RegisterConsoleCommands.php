@@ -18,6 +18,9 @@ use Symfony\Component\Console\Application as ConsoleApplication;
 use Webify\Base\Infrastructure\Contract\Bootstrap\ConsoleBootstrapperInterface;
 use Webify\Base\Infrastructure\Presentation\Console\Command\{
 	ClearCache,
+	Migrate,
+	MigrateRollback,
+	MigrateStatus,
 	PublishAssets,
 	ValidateTheme,
 	WarmCache,
@@ -45,6 +48,9 @@ final class RegisterConsoleCommands implements ConsoleBootstrapperInterface
 
 		$commandIds = [
 			ClearCache::class,
+			Migrate::class,
+			MigrateRollback::class,
+			MigrateStatus::class,
 			PublishAssets::class,
 			ValidateTheme::class,
 			WarmCache::class,

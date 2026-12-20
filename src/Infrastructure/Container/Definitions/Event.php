@@ -25,7 +25,7 @@ use function DI\{create, get};
  * The event definitions: the dispatcher that delivers events, and the publisher
  * that hands events over to it.
  */
-final class EventDefinitions implements DefinitionsInterface
+final class Event implements DefinitionsInterface
 {
 	/**
 	 * {@inheritDoc}

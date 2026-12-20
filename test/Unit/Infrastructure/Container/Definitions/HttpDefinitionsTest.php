@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\{CoversClass, Test};
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestFactoryInterface;
 use Webify\Base\Contract\EscaperInterface;
-use Webify\Base\Infrastructure\Container\Definitions\HttpDefinitions;
+use Webify\Base\Infrastructure\Container\Definitions\Http;
 use Webify\Base\Infrastructure\Contract\Container\DefinitionsInterface;
 use Webify\Base\Infrastructure\Contract\Kernel\HttpInterface;
 
@@ -29,7 +29,7 @@ use Webify\Base\Infrastructure\Contract\Kernel\HttpInterface;
  *
  * @internal
  */
-#[CoversClass(HttpDefinitions::class)]
+#[CoversClass(Http::class)]
 final class HttpDefinitionsTest extends TestCase
 {
 	/**
@@ -38,7 +38,7 @@ final class HttpDefinitionsTest extends TestCase
 	#[Test]
 	public function testImplementsDefinitionsInterface(): void
 	{
-		self::assertInstanceOf(DefinitionsInterface::class, new HttpDefinitions());
+		self::assertInstanceOf(DefinitionsInterface::class, new Http());
 	}
 
 	/**
@@ -47,7 +47,7 @@ final class HttpDefinitionsTest extends TestCase
 	#[Test]
 	public function testGetDefinitionsWiresHttpStack(): void
 	{
-		$definitions = HttpDefinitions::getDefinitions();
+		$definitions = Http::getDefinitions();
 
 		self::assertArrayHasKey(EscaperInterface::class, $definitions);
 		self::assertArrayHasKey(RequestFactoryInterface::class, $definitions);

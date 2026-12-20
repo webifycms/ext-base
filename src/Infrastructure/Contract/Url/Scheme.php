@@ -34,7 +34,7 @@ use function strtolower;
  * An address with no protocol at all is deliberately absent: that is a shape
  * of address, not a protocol, and {@see Type::NetworkPath} already says so.
  *
- * @see Type
+ * @see ConnectionType
  */
 enum Scheme: string
 {
